@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useClient } from "@/app/AuthContext";
 import { useAsync, errorMessage } from "@/app/useAsync";
-import { Banner, Button, Card, Field, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
+import { Actions, Banner, Button, Card, Field, Modal, Select, Spinner, StatusBadge, TextInput } from "@/components/ui";
 import { addDays, todayLocalDate } from "@/lib/domain/time";
 import type { AttendanceRow, AttendanceStatus, AdjustmentChange } from "@/lib/data/dto";
 
@@ -49,14 +49,16 @@ export default function AdminAttendance() {
       <h1 className="text-xl font-bold text-slate-900">Attendance</h1>
 
       <Card>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="From"><TextInput type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="To"><TextInput type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-          <Field label="Status">
-            <Select value={status} onChange={(e) => setStatus(e.target.value as AttendanceStatus | "")}>
-              {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Select>
-          </Field>
+          <div className="col-span-2 sm:col-span-1">
+            <Field label="Status">
+              <Select value={status} onChange={(e) => setStatus(e.target.value as AttendanceStatus | "")}>
+                {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </Select>
+            </Field>
+          </div>
         </div>
       </Card>
 
@@ -66,53 +68,110 @@ export default function AdminAttendance() {
         <Spinner />
       ) : rows.error ? (
         <Banner tone="error">{rows.error}</Banner>
-      ) : (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase text-slate-500">
-                <th className="px-2 py-2">Date</th>
-                <th className="px-2 py-2">Employee</th>
-                <th className="px-2 py-2">Planned</th>
-                <th className="px-2 py-2">In</th>
-                <th className="px-2 py-2">Out</th>
-                <th className="px-2 py-2">Worked</th>
-                <th className="px-2 py-2">Status</th>
-                <th className="px-2 py-2">Flags</th>
-                <th className="px-2 py-2"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.data!.map((r) => (
-                <tr key={r.shiftId} className="border-t border-slate-100">
-                  <td className="px-2 py-2 text-slate-600">{r.date.slice(5)}</td>
-                  <td className="px-2 py-2 font-medium text-slate-900">{r.displayName}</td>
-                  <td className="px-2 py-2 text-slate-600">{r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}</td>
-                  <td className="px-2 py-2 text-slate-600">
-                    {r.punchIn ?? "-"}
-                    {r.punchInEvidenceId && (
-                      <button className="ml-1 text-xs text-blue-600 hover:underline" onClick={() => viewEvidence(r.punchInEvidenceId!)}>photo</button>
-                    )}
-                  </td>
-                  <td className="px-2 py-2 text-slate-600">
-                    {r.punchOut ?? "-"}
-                    {r.punchOutEvidenceId && (
-                      <button className="ml-1 text-xs text-blue-600 hover:underline" onClick={() => viewEvidence(r.punchOutEvidenceId!)}>photo</button>
-                    )}
-                  </td>
-                  <td className="px-2 py-2 text-slate-600">{r.workedMinutes != null ? `${Math.floor(r.workedMinutes / 60)}h ${String(r.workedMinutes % 60).padStart(2, "0")}m` : "-"}</td>
-                  <td className="px-2 py-2"><StatusBadge status={LABELS[r.status]} /></td>
-                  <td className="px-2 py-2 text-xs text-slate-500">{r.flags.join(", ") || "-"}{r.hasAdjustment ? " (adjusted)" : ""}</td>
-                  <td className="px-2 py-2 text-right">
-                    {r.shiftId && r.plannedDayType === "working" && (
-                      <button className="text-sm font-semibold text-slate-700 hover:underline" onClick={() => setCorrecting(r)}>Correct</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      ) : rows.data!.length === 0 ? (
+        <Card>
+          <p className="p-4 text-sm text-slate-500">No attendance records for these filters.</p>
         </Card>
+      ) : (
+        <>
+          {/* Phones: one card per shift. */}
+          <ul className="space-y-2 sm:hidden">
+            {rows.data!.map((r) => (
+              <li key={r.shiftId} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">{r.displayName}</p>
+                    <p className="text-xs text-slate-500">
+                      {r.date} · Planned {r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}
+                    </p>
+                  </div>
+                  <StatusBadge status={LABELS[r.status]} />
+                </div>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-slate-400">In</dt>
+                    <dd className="text-slate-700">{r.punchIn ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">Out</dt>
+                    <dd className="text-slate-700">{r.punchOut ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">Worked</dt>
+                    <dd className="text-slate-700">{worked(r.workedMinutes)}</dd>
+                  </div>
+                </dl>
+                {(r.flags.length > 0 || r.hasAdjustment) && (
+                  <p className="mt-2 text-xs text-amber-700">
+                    {r.flags.join(", ")}
+                    {r.hasAdjustment ? `${r.flags.length ? " " : ""}(adjusted)` : ""}
+                  </p>
+                )}
+                {(r.punchInEvidenceId || r.punchOutEvidenceId || (r.shiftId && r.plannedDayType === "working")) && (
+                  <div className="mt-2 flex flex-wrap gap-2 border-t border-slate-100 pt-2">
+                    {r.punchInEvidenceId && (
+                      <Button variant="ghost" className="px-3" onClick={() => viewEvidence(r.punchInEvidenceId!)}>In photo</Button>
+                    )}
+                    {r.punchOutEvidenceId && (
+                      <Button variant="ghost" className="px-3" onClick={() => viewEvidence(r.punchOutEvidenceId!)}>Out photo</Button>
+                    )}
+                    {r.shiftId && r.plannedDayType === "working" && (
+                      <Button variant="secondary" className="ml-auto px-3" onClick={() => setCorrecting(r)}>Correct</Button>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {/* Larger screens: table. */}
+          <Card className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase text-slate-500">
+                  <th className="px-2 py-2">Date</th>
+                  <th className="px-2 py-2">Employee</th>
+                  <th className="px-2 py-2">Planned</th>
+                  <th className="px-2 py-2">In</th>
+                  <th className="px-2 py-2">Out</th>
+                  <th className="px-2 py-2">Worked</th>
+                  <th className="px-2 py-2">Status</th>
+                  <th className="px-2 py-2">Flags</th>
+                  <th className="px-2 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.data!.map((r) => (
+                  <tr key={r.shiftId} className="border-t border-slate-100">
+                    <td className="px-2 py-2 text-slate-600">{r.date.slice(5)}</td>
+                    <td className="px-2 py-2 font-medium text-slate-900">{r.displayName}</td>
+                    <td className="px-2 py-2 text-slate-600">{r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}</td>
+                    <td className="px-2 py-2 text-slate-600">
+                      {r.punchIn ?? "-"}
+                      {r.punchInEvidenceId && (
+                        <button className="ml-1 text-xs text-blue-600 hover:underline" onClick={() => viewEvidence(r.punchInEvidenceId!)}>photo</button>
+                      )}
+                    </td>
+                    <td className="px-2 py-2 text-slate-600">
+                      {r.punchOut ?? "-"}
+                      {r.punchOutEvidenceId && (
+                        <button className="ml-1 text-xs text-blue-600 hover:underline" onClick={() => viewEvidence(r.punchOutEvidenceId!)}>photo</button>
+                      )}
+                    </td>
+                    <td className="px-2 py-2 text-slate-600">{worked(r.workedMinutes)}</td>
+                    <td className="px-2 py-2"><StatusBadge status={LABELS[r.status]} /></td>
+                    <td className="px-2 py-2 text-xs text-slate-500">{r.flags.join(", ") || "-"}{r.hasAdjustment ? " (adjusted)" : ""}</td>
+                    <td className="px-2 py-2 text-right">
+                      {r.shiftId && r.plannedDayType === "working" && (
+                        <button className="text-sm font-semibold text-slate-700 hover:underline" onClick={() => setCorrecting(r)}>Correct</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
       )}
 
       {correcting && (
@@ -120,6 +179,10 @@ export default function AdminAttendance() {
       )}
     </div>
   );
+}
+
+function worked(minutes: number | null | undefined): string {
+  return minutes != null ? `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m` : "-";
 }
 
 function CorrectionModal({
@@ -167,23 +230,21 @@ function CorrectionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <h2 className="mb-1 font-semibold text-slate-900">Correct {row.displayName} · {row.date.slice(5)}</h2>
-        <p className="mb-4 text-sm text-slate-500">Manual entries are marked adjusted and audited. Original values are retained.</p>
-        {error && <div className="mb-3"><Banner tone="error">{error}</Banner></div>}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Entry (HH:mm)"><TextInput type="time" value={inTime} onChange={(e) => setInTime(e.target.value)} /></Field>
-          <Field label="Exit (HH:mm)"><TextInput type="time" value={outTime} onChange={(e) => setOutTime(e.target.value)} /></Field>
-        </div>
-        <div className="mt-3">
-          <Field label="Reason (required)"><TextInput value={reason} onChange={(e) => setReason(e.target.value)} required /></Field>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={busy || !reason.trim()}>Save correction</Button>
-        </div>
+    <Modal label={`Correct ${row.displayName}`}>
+      <h2 className="mb-1 font-semibold text-slate-900">Correct {row.displayName} · {row.date.slice(5)}</h2>
+      <p className="mb-4 text-sm text-slate-500">Manual entries are marked adjusted and audited. Original values are retained.</p>
+      {error && <div className="mb-3"><Banner tone="error">{error}</Banner></div>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Entry (HH:mm)"><TextInput type="time" value={inTime} onChange={(e) => setInTime(e.target.value)} /></Field>
+        <Field label="Exit (HH:mm)"><TextInput type="time" value={outTime} onChange={(e) => setOutTime(e.target.value)} /></Field>
       </div>
-    </div>
+      <div className="mt-3">
+        <Field label="Reason (required)"><TextInput value={reason} onChange={(e) => setReason(e.target.value)} required /></Field>
+      </div>
+      <Actions className="mt-5">
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button onClick={save} disabled={busy || !reason.trim()}>Save correction</Button>
+      </Actions>
+    </Modal>
   );
 }

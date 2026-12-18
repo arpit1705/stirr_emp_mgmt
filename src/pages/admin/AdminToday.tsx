@@ -54,8 +54,14 @@ export default function AdminToday() {
         <p className="text-sm text-slate-500">{data.localDate}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <CountCard label="Currently working" value={data.currentlyWorking} active={false} onClick={() => setFilter("working")} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+        <CountCard
+          className="col-span-2 sm:col-span-1"
+          label="Currently working"
+          value={data.currentlyWorking}
+          active={false}
+          onClick={() => setFilter("working")}
+        />
         {counts.map((c) => (
           <CountCard
             key={c.key}
@@ -67,53 +73,100 @@ export default function AdminToday() {
         ))}
       </div>
 
-      <Card>
-        {rows.length === 0 ? (
+      {filter !== "all" && (
+        <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
+          <span>
+            Showing {rows.length} of {data.rows.length}
+          </span>
+          <button className="font-semibold text-slate-700 hover:underline" onClick={() => setFilter("all")}>
+            Show all
+          </button>
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <Card>
           <p className="p-4 text-sm text-slate-500">No matching rows.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase text-slate-500">
-                  <th className="px-2 py-2">Employee</th>
-                  <th className="px-2 py-2">Planned</th>
-                  <th className="px-2 py-2">In</th>
-                  <th className="px-2 py-2">Out</th>
-                  <th className="px-2 py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.shiftId} className="border-t border-slate-100">
-                    <td className="px-2 py-2">
-                      <div className="font-medium text-slate-900">{r.displayName}</div>
-                      <div className="text-xs text-slate-500">{r.employeeCode}</div>
-                    </td>
-                    <td className="px-2 py-2 text-slate-600">
-                      {r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}
-                    </td>
-                    <td className="px-2 py-2 text-slate-600">{r.punchIn ?? "-"}</td>
-                    <td className="px-2 py-2 text-slate-600">{r.punchOut ?? "-"}</td>
-                    <td className="px-2 py-2">
-                      <StatusBadge status={labelFor(r.status)} />
-                    </td>
+        </Card>
+      ) : (
+        <>
+          {/* Phones: one card per shift. */}
+          <ul className="space-y-2 sm:hidden">
+            {rows.map((r) => (
+              <li key={r.shiftId} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">{r.displayName}</p>
+                    <p className="text-xs text-slate-500">{r.employeeCode}</p>
+                  </div>
+                  <StatusBadge status={labelFor(r.status)} />
+                </div>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-slate-400">Planned</dt>
+                    <dd className="text-slate-700">{r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">In</dt>
+                    <dd className="text-slate-700">{r.punchIn ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-400">Out</dt>
+                    <dd className="text-slate-700">{r.punchOut ?? "-"}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          {/* Larger screens: table. */}
+          <Card className="hidden sm:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase text-slate-500">
+                    <th className="px-2 py-2">Employee</th>
+                    <th className="px-2 py-2">Planned</th>
+                    <th className="px-2 py-2">In</th>
+                    <th className="px-2 py-2">Out</th>
+                    <th className="px-2 py-2">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.shiftId} className="border-t border-slate-100">
+                      <td className="px-2 py-2">
+                        <div className="font-medium text-slate-900">{r.displayName}</div>
+                        <div className="text-xs text-slate-500">{r.employeeCode}</div>
+                      </td>
+                      <td className="px-2 py-2 text-slate-600">
+                        {r.scheduledStart ? `${r.scheduledStart}-${r.scheduledEnd}` : "-"}
+                      </td>
+                      <td className="px-2 py-2 text-slate-600">{r.punchIn ?? "-"}</td>
+                      <td className="px-2 py-2 text-slate-600">{r.punchOut ?? "-"}</td>
+                      <td className="px-2 py-2">
+                        <StatusBadge status={labelFor(r.status)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }
 
 function CountCard({
+  className = "",
   label,
   value,
   active,
   onClick,
 }: {
+  className?: string;
   label: string;
   value: number;
   active: boolean;
@@ -122,7 +175,7 @@ function CountCard({
   return (
     <button
       onClick={onClick}
-      className={`rounded-xl border p-3 text-left transition ${
+      className={`rounded-xl border p-3 text-left transition ${className} ${
         active ? "border-slate-900 bg-white ring-2 ring-slate-900" : "border-slate-200 bg-white hover:border-slate-300"
       }`}
     >

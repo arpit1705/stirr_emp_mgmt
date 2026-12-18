@@ -61,19 +61,19 @@ export default function AdminSettings() {
               {TIME_ZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
             </Select>
           </Field>
-          <label className="flex items-center gap-3 text-sm text-slate-700">
-            <input type="checkbox" checked={current.requireSelfie} onChange={(e) => setDraft({ ...current, requireSelfie: e.target.checked })} className="h-4 w-4" />
+          <label className="flex min-h-[44px] items-center gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={current.requireSelfie} onChange={(e) => setDraft({ ...current, requireSelfie: e.target.checked })} className="h-5 w-5 shrink-0" />
             Require a selfie on each punch
           </label>
-          <label className="flex items-center gap-3 text-sm text-slate-700">
-            <input type="checkbox" checked={current.locationRecordingEnabled} onChange={(e) => setDraft({ ...current, locationRecordingEnabled: e.target.checked })} className="h-4 w-4" />
+          <label className="flex min-h-[44px] items-center gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={current.locationRecordingEnabled} onChange={(e) => setDraft({ ...current, locationRecordingEnabled: e.target.checked })} className="h-5 w-5 shrink-0" />
             Record device location with punches (when available)
           </label>
           <p className="text-xs text-slate-500">
             When location recording is off, the permission prompt is skipped and no coordinates are stored. The app never
             compares coordinates to a boundary or blocks punches by distance.
           </p>
-          <Button onClick={save} disabled={busy || !draft}>Save settings</Button>
+          <Button className="w-full sm:w-auto" onClick={save} disabled={busy || !draft}>Save settings</Button>
         </div>
       </Card>
 
@@ -87,9 +87,11 @@ export default function AdminSettings() {
               <ul className="divide-y divide-slate-100">
                 {audit.data.map((a) => (
                   <li key={a.id} className="py-2">
-                    <span className="text-xs font-semibold text-slate-500">{new Date(a.createdAt).toLocaleString()}</span>
-                    <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{a.action}</span>
-                    <p className="text-slate-700">{a.detail}</p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-xs font-semibold text-slate-500">{new Date(a.createdAt).toLocaleString()}</span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">{a.action}</span>
+                    </div>
+                    <p className="break-words text-slate-700">{a.detail}</p>
                   </li>
                 ))}
               </ul>

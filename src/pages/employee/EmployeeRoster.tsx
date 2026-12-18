@@ -33,8 +33,8 @@ export default function EmployeeRoster() {
       {error && <Banner tone="error">{error}</Banner>}
       {roster.data!.map((d) => (
         <Card key={d.date}>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="font-medium text-slate-900">{WEEKDAY_LABELS[d.weekday]} {d.date.slice(5)}</p>
               <p className="text-sm text-slate-500">
                 {d.scheduledStart ? `${d.scheduledStart}-${d.scheduledEnd}` : d.plannedDayType === "weeklyOff" ? "Weekly off" : "Unscheduled"}

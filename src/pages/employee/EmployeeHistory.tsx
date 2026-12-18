@@ -15,8 +15,8 @@ export default function EmployeeHistory() {
       {history.data!.length === 0 && <p className="text-sm text-slate-500">No records yet.</p>}
       {history.data!.map((d) => (
         <Card key={d.date}>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="font-medium text-slate-900">{d.date}</p>
               <p className="text-sm text-slate-500">
                 {d.punchIn ?? "-"} → {d.punchOut ?? "-"}

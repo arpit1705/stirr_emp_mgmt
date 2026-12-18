@@ -7,7 +7,13 @@
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
+}
+
+html {
+  /* Stop iOS from inflating text in landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -16,6 +22,8 @@ body {
   background-color: #f1f5f9;
   color: #0f172a;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 
 /* Ensure comfortable 44px touch targets on interactive controls. */
@@ -23,4 +31,24 @@ button,
 [role="button"],
 a.btn {
   min-height: 44px;
+}
+
+/* Native date/time pickers on iOS ignore width and centre their value; keep
+   them inside their container and left-aligned like other inputs. */
+input[type="date"],
+input[type="time"],
+input[type="month"] {
+  min-width: 0;
+  min-height: 44px;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Horizontal scrollers (tab bars, chip rows) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

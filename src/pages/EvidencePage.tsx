@@ -23,27 +23,27 @@ export default function EvidencePage() {
   }, [token]);
 
   return (
-    <div className="mx-auto max-w-md p-5">
+    <div className="mx-auto max-w-md p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">
       <h1 className="mb-4 text-xl font-bold text-slate-900">Attendance evidence</h1>
       {error && <Banner tone="error">{error}</Banner>}
       {detail && (
         <Card>
           <img src={detail.evidence.url} alt="Punch selfie" className="w-full rounded-lg" />
           <dl className="mt-3 space-y-1 text-sm text-slate-700">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Captured</dt>
-              <dd>
+            <div className="flex justify-between gap-4">
+              <dt className="shrink-0 text-slate-500">Captured</dt>
+              <dd className="text-right">
                 {formatLocalTime(detail.serverTime, detail.timeZone)} ({detail.timeZone})
               </dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Location</dt>
+            <div className="flex justify-between gap-4">
+              <dt className="shrink-0 text-slate-500">Location</dt>
               <dd className="text-right">
                 <LocationDetail detail={detail} />
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 break-words text-xs text-slate-500">
             {toLocalIso(detail.serverTime, detail.timeZone)}. This single-use link has now expired.
           </p>
         </Card>

@@ -30,12 +30,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-5">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold text-slate-900">Café Attendance</h1>
         <p className="text-sm text-slate-500">Sign in to record attendance or manage your café.</p>
       </div>
-
 
       <Card>
         <form onSubmit={submit} className="space-y-4">
@@ -45,6 +44,9 @@ export default function LoginPage() {
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
             />
           </Field>
@@ -62,7 +64,6 @@ export default function LoginPage() {
           </Button>
         </form>
       </Card>
-
     </div>
   );
 }

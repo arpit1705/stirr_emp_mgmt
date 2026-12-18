@@ -53,7 +53,7 @@ export default function EmployeeToday() {
           <p className="text-sm text-slate-600">{s.message}</p>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase text-slate-400">Status</p>
                 <StatusBadge status={s.status} />

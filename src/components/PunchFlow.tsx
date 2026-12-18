@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useClient } from "@/app/AuthContext";
-import { Banner, Button } from "./ui";
+import { Banner, Button, Modal } from "./ui";
 import { errorMessage } from "@/app/useAsync";
 import { newIdempotencyKey } from "@/lib/trustedOps";
 import type { PunchDirection, PunchPosition, PunchReceipt } from "@/lib/data/dto";
@@ -159,80 +159,78 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center">
-      <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold text-slate-900">Punch {direction === "in" ? "in" : "out"}</h2>
-          <button className="text-sm text-slate-500" onClick={() => { stopCamera(); onCancel(); }}>Cancel</button>
-        </div>
+    <Modal label={`Punch ${direction}`}>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-semibold text-slate-900">Punch {direction === "in" ? "in" : "out"}</h2>
+        <button className="rounded-lg px-2 text-sm text-slate-500" onClick={() => { stopCamera(); onCancel(); }}>Cancel</button>
+      </div>
 
-        {phase === "explain" && (
-          <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              We’ll record a server timestamp
-              {requireSelfie ? ", a selfie" : ""}
-              {recordLocation ? ", and your current location" : ""}
-              {" "}to verify this punch. Only your café admin can view the photo
-              {recordLocation ? " and location" : ""}, via an expiring link.
+      {phase === "explain" && (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            We’ll record a server timestamp
+            {requireSelfie ? ", a selfie" : ""}
+            {recordLocation ? ", and your current location" : ""}
+            {" "}to verify this punch. Only your café admin can view the photo
+            {recordLocation ? " and location" : ""}, via an expiring link.
+          </p>
+          {recordLocation ? (
+            <Banner tone="info">Location access is required to punch.</Banner>
+          ) : (
+            <Banner tone="info">Location off. No coordinates will be stored.</Banner>
+          )}
+          <Button className="w-full" onClick={begin}>
+            {requireSelfie ? "Allow camera & continue" : "Confirm punch"}
+          </Button>
+        </div>
+      )}
+
+      {phase === "camera" && (
+        <div className="space-y-4">
+          <video ref={videoRef} playsInline muted className="max-h-[55dvh] w-full rounded-lg bg-black object-cover" />
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); setPhase("explain"); }}>Back</Button>
+            <Button className="flex-1" onClick={capture}>Capture</Button>
+          </div>
+        </div>
+      )}
+
+      {phase === "captured" && capturedUrl && (
+        <div className="space-y-4">
+          <img src={capturedUrl} alt="Selfie preview" className="max-h-[55dvh] w-full rounded-lg object-cover" />
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={retake}>Retake</Button>
+            <Button className="flex-1" onClick={() => submit(capturedUrl)}>Confirm & submit</Button>
+          </div>
+        </div>
+      )}
+
+      {phase === "submitting" && (
+        <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+          Saving...
+        </div>
+      )}
+
+      {phase === "error" && (
+        <div className="space-y-4">
+          <Banner tone="error">{error}</Banner>
+          {permissionHelp && (
+            <p className="text-xs text-slate-500">
+              If you cannot use the camera on this device, contact your admin to record this punch.
             </p>
-            {recordLocation ? (
-              <Banner tone="info">Location access is required to punch.</Banner>
-            ) : (
-              <Banner tone="info">Location off. No coordinates will be stored.</Banner>
-            )}
-            <Button className="w-full" onClick={begin}>
-              {requireSelfie ? "Allow camera & continue" : "Confirm punch"}
+          )}
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); onCancel(); }}>Close</Button>
+            <Button
+              className="flex-1"
+              onClick={() => (capturedUrl ? submit(capturedUrl) : requireSelfie ? startCamera() : submit(null))}
+            >
+              Retry
             </Button>
           </div>
-        )}
-
-        {phase === "camera" && (
-          <div className="space-y-4">
-            <video ref={videoRef} playsInline muted className="w-full rounded-lg bg-black" />
-            <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); setPhase("explain"); }}>Back</Button>
-              <Button className="flex-1" onClick={capture}>Capture</Button>
-            </div>
-          </div>
-        )}
-
-        {phase === "captured" && capturedUrl && (
-          <div className="space-y-4">
-            <img src={capturedUrl} alt="Selfie preview" className="w-full rounded-lg" />
-            <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={retake}>Retake</Button>
-              <Button className="flex-1" onClick={() => submit(capturedUrl)}>Confirm & submit</Button>
-            </div>
-          </div>
-        )}
-
-        {phase === "submitting" && (
-          <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
-            Saving...
-          </div>
-        )}
-
-        {phase === "error" && (
-          <div className="space-y-4">
-            <Banner tone="error">{error}</Banner>
-            {permissionHelp && (
-              <p className="text-xs text-slate-500">
-                If you cannot use the camera on this device, contact your admin to record this punch.
-              </p>
-            )}
-            <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); onCancel(); }}>Close</Button>
-              <Button
-                className="flex-1"
-                onClick={() => (capturedUrl ? submit(capturedUrl) : requireSelfie ? startCamera() : submit(null))}
-              >
-                Retry
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </Modal>
   );
 }

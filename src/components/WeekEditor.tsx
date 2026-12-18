@@ -18,24 +18,29 @@ export function WeekEditor({
       {week.map((d) => {
         const overnight = !d.weeklyOff && d.startTime && d.endTime && d.endTime <= d.startTime;
         return (
-          <div key={d.weekday} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2">
-            <span className="w-24 text-sm font-medium text-slate-700">{WEEKDAY_LABELS[d.weekday]}</span>
-            <label className="flex items-center gap-1 text-xs text-slate-600">
-              <input
-                type="checkbox"
-                checked={d.weeklyOff}
-                onChange={(e) => update(d.weekday, { weeklyOff: e.target.checked })}
-                className="h-4 w-4"
-              />
-              Weekly off
-            </label>
+          <div
+            key={d.weekday}
+            className="flex flex-col gap-2 rounded-lg border border-slate-200 p-2 sm:flex-row sm:flex-wrap sm:items-center"
+          >
+            <div className="flex items-center justify-between gap-2 sm:contents">
+              <span className="text-sm font-medium text-slate-700 sm:w-24">{WEEKDAY_LABELS[d.weekday]}</span>
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-600 sm:min-h-0 sm:text-xs">
+                <input
+                  type="checkbox"
+                  checked={d.weeklyOff}
+                  onChange={(e) => update(d.weekday, { weeklyOff: e.target.checked })}
+                  className="h-5 w-5 sm:h-4 sm:w-4"
+                />
+                Weekly off
+              </label>
+            </div>
             {!d.weeklyOff && (
               <div className="flex items-center gap-2">
                 <TextInput
                   type="time"
                   value={d.startTime ?? ""}
                   onChange={(e) => update(d.weekday, { startTime: e.target.value })}
-                  className="w-28"
+                  className="flex-1 sm:w-28 sm:flex-none"
                   aria-label={`${WEEKDAY_LABELS[d.weekday]} start`}
                 />
                 <span className="text-slate-400">to</span>
@@ -43,10 +48,10 @@ export function WeekEditor({
                   type="time"
                   value={d.endTime ?? ""}
                   onChange={(e) => update(d.weekday, { endTime: e.target.value })}
-                  className="w-28"
+                  className="flex-1 sm:w-28 sm:flex-none"
                   aria-label={`${WEEKDAY_LABELS[d.weekday]} end`}
                 />
-                {overnight && <span className="text-xs font-medium text-amber-600">+1 day</span>}
+                {overnight && <span className="shrink-0 text-xs font-medium text-amber-600">+1 day</span>}
               </div>
             )}
           </div>

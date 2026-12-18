@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useClient } from "@/app/AuthContext";
 import { useAsync, errorMessage, fieldErrorsOf } from "@/app/useAsync";
-import { Banner, Button, Card, Field, Spinner, TextInput } from "@/components/ui";
+import { Actions, Banner, Button, Card, Field, Spinner, TextInput } from "@/components/ui";
 import { WeekEditor } from "@/components/WeekEditor";
 import { blankWeek } from "@/lib/domain/schedule";
 import { todayLocalDate } from "@/lib/domain/time";
@@ -18,7 +18,7 @@ export default function AdminEmployees() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-slate-900">Employees</h1>
         <Button onClick={() => { setCreating(true); setEditing(null); }}>Add employee</Button>
       </div>
@@ -39,7 +39,31 @@ export default function AdminEmployees() {
         />
       )}
 
-      <Card>
+      {/* Phones: one card per employee. */}
+      <ul className="space-y-2 sm:hidden">
+        {employees.data?.map((e) => (
+          <li key={e.id}>
+            <button
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm active:bg-slate-50"
+              onClick={() => { setEditing(e); setCreating(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            >
+              <div className="min-w-0">
+                <p className="truncate font-medium text-slate-900">{e.displayName}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {e.employeeCode} · {e.login}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <StateBadge state={e.invitationState} />
+                <span className="text-slate-400" aria-hidden>›</span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* Larger screens: table. */}
+      <Card className="hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -82,7 +106,7 @@ function StateBadge({ state }: { state: Employee["invitationState"] }) {
     deactivated: "bg-slate-200 text-slate-600",
   } as const;
   const label = { pending: "Pending activation", active: "Active", deactivated: "Deactivated" }[state];
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${map[state]}`}>{label}</span>;
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${map[state]}`}>{label}</span>;
 }
 
 function EmployeeForm({
@@ -166,9 +190,9 @@ function EmployeeForm({
 
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold text-slate-900">{isNew ? "Add employee" : `Manage ${employee!.displayName}`}</h2>
-        <button className="text-sm text-slate-500 hover:text-slate-800" onClick={onClose}>Close</button>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate font-semibold text-slate-900">{isNew ? "Add employee" : `Manage ${employee!.displayName}`}</h2>
+        <button className="shrink-0 rounded-lg px-2 text-sm text-slate-500 hover:text-slate-800" onClick={onClose}>Close</button>
       </div>
       <form onSubmit={save} className="space-y-3">
         {error && <Banner tone="error">{error}</Banner>}
@@ -206,9 +230,9 @@ function EmployeeForm({
             <WeekEditor week={week} onChange={setWeek} />
           </div>
         )}
-        <div className="flex gap-2">
+        <Actions className="sm:justify-start">
           <Button type="submit" disabled={busy}>{isNew ? "Create employee" : "Save changes"}</Button>
-        </div>
+        </Actions>
       </form>
 
       {!isNew && employee && (
@@ -216,7 +240,7 @@ function EmployeeForm({
           {employee.invitationState === "deactivated" ? (
             <div>
               <p className="mb-2 text-sm text-slate-600">This employee is deactivated.</p>
-              <Button variant="secondary" onClick={reactivate} disabled={busy}>Reactivate</Button>
+              <Button variant="secondary" className="w-full sm:w-auto" onClick={reactivate} disabled={busy}>Reactivate</Button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -229,7 +253,7 @@ function EmployeeForm({
                   <TextInput type="date" value={lastDay} onChange={(e) => setLastDay(e.target.value)} />
                 </Field>
               </div>
-              <Button variant="danger" onClick={deactivate} disabled={busy}>Deactivate</Button>
+              <Button variant="danger" className="w-full sm:w-auto" onClick={deactivate} disabled={busy}>Deactivate</Button>
             </div>
           )}
         </div>

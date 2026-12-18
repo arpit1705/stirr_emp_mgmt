@@ -18,7 +18,7 @@ import { supabaseConfigured } from "./lib/supabase/client";
 
 function ConfigMissing() {
   return (
-    <div className="mx-auto max-w-md p-6 text-sm text-slate-700">
+    <div className="mx-auto max-w-md p-4 text-sm text-slate-700 sm:p-6">
       <h1 className="mb-2 text-lg font-bold text-slate-900">Supabase is not configured</h1>
       <p>
         Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (in <code>.env.local</code> for

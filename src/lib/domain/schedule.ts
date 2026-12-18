@@ -14,11 +14,17 @@ export const WEEKDAY_LABELS = [
   "Saturday",
 ] as const;
 
-/** A blank 7-day plan (all weekly off). */
-export function blankWeek(): WeekdayPlan[] {
+/** Default shift times for a new working day. */
+export const DEFAULT_START_TIME = "11:00";
+export const DEFAULT_END_TIME = "23:00";
+
+/** The default 7-day plan for a new employee: every day working, 11:00 to 23:00. */
+export function defaultWeek(): WeekdayPlan[] {
   return Array.from({ length: 7 }, (_, i) => ({
     weekday: i as Weekday,
-    weeklyOff: true,
+    weeklyOff: false,
+    startTime: DEFAULT_START_TIME,
+    endTime: DEFAULT_END_TIME,
   }));
 }
 

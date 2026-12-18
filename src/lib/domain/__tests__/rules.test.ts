@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateWeek, blankWeek } from "../schedule";
+import { validateWeek, defaultWeek } from "../schedule";
 import { checkPunchInWindow, checkPunchOutWindow, entryFlags, exitFlags } from "../punchRules";
 import { leaveEligibility } from "../leaveRules";
 import { localTimeToInstant } from "../time";
@@ -12,14 +12,14 @@ const end = localTimeToInstant(D, "17:00", TZ);
 
 describe("validateWeek (R3)", () => {
   it("rejects equal start and end times", () => {
-    const week: WeekdayPlan[] = blankWeek();
+    const week: WeekdayPlan[] = defaultWeek();
     week[1] = { weekday: 1, weeklyOff: false, startTime: "09:00", endTime: "09:00" };
     const { errors } = validateWeek(week, true);
     expect(errors.some((e) => e.message.includes("equal"))).toBe(true);
   });
 
   it("flags overnight shifts and requires confirmation", () => {
-    const week: WeekdayPlan[] = blankWeek();
+    const week: WeekdayPlan[] = defaultWeek();
     week[1] = { weekday: 1, weeklyOff: false, startTime: "22:00", endTime: "06:00" };
     const unconfirmed = validateWeek(week, false);
     expect(unconfirmed.errors.some((e) => e.message.includes("confirm"))).toBe(true);

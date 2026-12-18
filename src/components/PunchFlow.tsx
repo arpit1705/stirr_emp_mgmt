@@ -48,6 +48,11 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
   const [error, setError] = useState<string | null>(null);
   const [permissionHelp, setPermissionHelp] = useState(false);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
+  // True once the <video> is producing real frames (videoWidth > 0).
+  const [videoReady, setVideoReady] = useState(false);
+  // Some WebKit views (e.g. Chrome on iOS) refuse play() outside a direct user
+  // gesture; in that case we ask the user to tap the preview to start it.
+  const [needsTap, setNeedsTap] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const idempotencyKey = useRef<string>(newIdempotencyKey());
@@ -55,13 +60,54 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
   }, []);
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
+  const playVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video
+      .play()
+      .then(() => setNeedsTap(false))
+      .catch(() => setNeedsTap(true));
+  }, []);
+
+  // Attach the stream once the <video> element is actually mounted.
+  useEffect(() => {
+    if (phase !== "camera") return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    // React sets `muted` only as a property, never as an attribute; WebKit's
+    // autoplay policy checks the attribute, so set both explicitly.
+    video.muted = true;
+    video.setAttribute("muted", "");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.srcObject = stream;
+    playVideo();
+    // If frames still haven't arrived, fall back to tap-to-start.
+    const timer = setTimeout(() => {
+      if (video.paused || video.videoWidth === 0) setNeedsTap(true);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [phase, playVideo]);
+
+  function markReadyIfFrames() {
+    const video = videoRef.current;
+    if (video && video.videoWidth > 0 && !video.paused) {
+      setVideoReady(true);
+      setNeedsTap(false);
+    }
+  }
+
   async function startCamera() {
     setError(null);
     setPermissionHelp(false);
+    setVideoReady(false);
+    setNeedsTap(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user" },
@@ -69,13 +115,6 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
       }).catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
       streamRef.current = stream;
       setPhase("camera");
-      // Attach after render.
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      }, 0);
     } catch {
       setPermissionHelp(true);
       setError("Camera access is blocked. Enable it in your browser settings, then retry.");
@@ -86,11 +125,25 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
   function capture() {
     const video = videoRef.current;
     if (!video) return;
+    // Without frames the canvas is 0x0 and toDataURL() yields an empty
+    // "data:," URL (a broken image). Ask the user to start the preview instead.
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      setVideoReady(false);
+      setNeedsTap(true);
+      return;
+    }
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    canvas.getContext("2d")!.drawImage(video, 0, 0);
-    setCapturedUrl(canvas.toDataURL("image/jpeg", 0.9));
+    const ctx2d = canvas.getContext("2d");
+    if (!ctx2d) return;
+    ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL("image/jpeg", 0.9);
+    if (!url.startsWith("data:image/")) {
+      setNeedsTap(true);
+      return;
+    }
+    setCapturedUrl(url);
     stopCamera();
     setPhase("captured");
   }
@@ -187,10 +240,31 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
 
       {phase === "camera" && (
         <div className="space-y-4">
-          <video ref={videoRef} playsInline muted className="max-h-[55dvh] w-full rounded-lg bg-black object-cover" />
+          <div className="relative">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              onLoadedData={markReadyIfFrames}
+              onPlaying={markReadyIfFrames}
+              onTimeUpdate={markReadyIfFrames}
+              onClick={playVideo}
+              className="max-h-[55dvh] min-h-[200px] w-full rounded-lg bg-black object-cover"
+            />
+            {needsTap && !videoReady && (
+              <button
+                type="button"
+                onClick={playVideo}
+                className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/60 text-sm font-medium text-white"
+              >
+                Tap to start camera
+              </button>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); setPhase("explain"); }}>Back</Button>
-            <Button className="flex-1" onClick={capture}>Capture</Button>
+            <Button className="flex-1" onClick={capture} disabled={!videoReady}>Capture</Button>
           </div>
         </div>
       )}

@@ -1,50 +1,31 @@
-// Trusted operations boundary.
-//
-// These operations must NOT be trusted to arbitrary client callers in
-// production. Today they run locally; the plan is to lift each of them into a
-// Supabase Edge Function / Postgres RPC without changing the call sites.
-//
-// Responsibilities:
-// - Server-authoritative time (never trust a client-supplied timestamp).
-// - Idempotency keys for punches.
-// - Image metadata stripping + size validation (<= 5 MB).
-// - Single-use, short-lived evidence tokens.
-// - Opaque local password obfuscation (placeholder for real hashing).
+// Client-side helpers for operations whose authoritative checks run in the
+// database (see supabase/migrations). Nothing here is trusted by the server:
+// - Event times always come from the database clock (now()). serverNow() is a
+//   display-only estimate corrected by the offset observed at sign-in.
+// - Punch idempotency keys are deduplicated server-side.
+// - Images are re-encoded here to strip EXIF/GPS metadata; size (<= 5 MB) and
+//   type are enforced again by the storage bucket and app_capture_evidence().
 
-import { v4 as uuid } from "uuid";
-import { nowIso } from "./domain/time";
+import { DateTime } from "luxon";
 
 export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-/** Server-authoritative "now". The only sanctioned time source for events. */
+let clockOffsetMs = 0;
+
+/** Record the server clock observed in a response (server instant ISO). */
+export function syncServerClock(serverIso: string): void {
+  const server = DateTime.fromISO(serverIso).toMillis();
+  if (Number.isFinite(server)) clockOffsetMs = server - Date.now();
+}
+
+/** Best estimate of the server's "now" (UTC ISO). Display/derivation only. */
 export function serverNow(): string {
-  return nowIso();
+  return DateTime.fromMillis(Date.now() + clockOffsetMs, { zone: "utc" }).toISO()!;
 }
 
-/** Generate a fresh idempotency key (used when the UI doesn't supply one). */
+/** Generate a fresh idempotency key for a punch attempt. */
 export function newIdempotencyKey(): string {
-  return uuid();
-}
-
-/** Generate an opaque token string. */
-export function newToken(): string {
-  return uuid().replace(/-/g, "") + uuid().replace(/-/g, "");
-}
-
-/** Local-only password obfuscation. Replace with real hashing server-side. */
-export function hashPassword(password: string): string {
-  // Simple non-cryptographic obfuscation; adequate only for a local mock.
-  let h = 0;
-  const salted = `cafe::${password}`;
-  for (let i = 0; i < salted.length; i++) {
-    h = (Math.imul(31, h) + salted.charCodeAt(i)) | 0;
-  }
-  return `h${(h >>> 0).toString(16)}:${salted.length}`;
-}
-
-export function verifyPassword(password: string, hash: string | null | undefined): boolean {
-  if (!hash) return false;
-  return hashPassword(password) === hash;
+  return crypto.randomUUID();
 }
 
 export interface SanitizedImage {
@@ -60,6 +41,16 @@ export function dataUrlByteSize(dataUrl: string): number {
   // Base64: 4 chars -> 3 bytes, minus padding.
   const padding = (b64.match(/=+$/) || [""])[0].length;
   return Math.floor((b64.length * 3) / 4) - padding;
+}
+
+/** Decode a data URL into a Blob for upload. */
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, b64] = dataUrl.split(",", 2);
+  const mime = /data:([^;]+)/.exec(header)?.[1] ?? "application/octet-stream";
+  const bin = atob(b64 ?? "");
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
 }
 
 /**

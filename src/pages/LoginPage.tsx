@@ -1,25 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/app/AuthContext";
-import { getDataClient } from "@/lib/data";
 import { Banner, Button, Card, Field, TextInput } from "@/components/ui";
 import { errorMessage } from "@/app/useAsync";
 
 export default function LoginPage() {
-  const { me, signIn, loading } = useAuth();
+  const { me, signIn, loading, authError } = useAuth();
   const navigate = useNavigate();
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [setupToken, setSetupToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    getDataClient()
-      .getPendingAdminSetup()
-      .then(setSetupToken)
-      .catch(() => setSetupToken(null));
-  }, []);
 
   useEffect(() => {
     if (!loading && me) navigate(me.role === "admin" ? "/admin" : "/today", { replace: true });
@@ -45,27 +36,15 @@ export default function LoginPage() {
         <p className="text-sm text-slate-500">Sign in to record attendance or manage your café.</p>
       </div>
 
-      {setupToken && (
-        <div className="mb-4">
-          <Banner tone="info">
-            This café has not been set up yet.{" "}
-            <Link className="font-semibold underline" to={`/setup/${setupToken}`}>
-              Complete café setup
-            </Link>
-            .
-          </Banner>
-        </div>
-      )}
 
       <Card>
         <form onSubmit={submit} className="space-y-4">
-          {error && <Banner tone="error">{error}</Banner>}
+          {(error ?? authError) && <Banner tone="error">{error ?? authError}</Banner>}
           <Field label="Login identifier">
             <TextInput
               value={login}
               onChange={(e) => setLogin(e.target.value)}
               autoComplete="username"
-              placeholder="e.g. admin"
               required
             />
           </Field>
@@ -84,11 +63,6 @@ export default function LoginPage() {
         </form>
       </Card>
 
-      <div className="mt-6 rounded-lg bg-slate-100 p-3 text-xs text-slate-500">
-        <p className="font-semibold text-slate-600">Demo logins</p>
-        <p>Admin: admin / admin123</p>
-        <p>Employees: aarav, diya, riya / pass123</p>
-      </div>
     </div>
   );
 }

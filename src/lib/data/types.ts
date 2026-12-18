@@ -1,5 +1,6 @@
 // Core domain entity types. These mirror the PRD "Data model and integrity"
-// section. All event instants are stored as UTC ISO strings; local dates are
+// section and the Supabase tables (snake_case columns are mapped in
+// lib/data/supabase/mappers.ts). All event instants are stored as UTC ISO strings; local dates are
 // derived using the cafe's IANA time zone. Keys are UUID strings.
 
 export type Role = "admin" | "employee";
@@ -23,6 +24,8 @@ export interface Cafe {
   timeZone: string;
   /** Master toggle: record location with punches for all staff. */
   locationRecordingEnabled: boolean;
+  /** Require a selfie on each punch. */
+  requireSelfie: boolean;
   policyVersion: number;
   /** True once the first admin has completed setup. */
   setupComplete: boolean;
@@ -49,8 +52,6 @@ export interface Account {
   displayName: string;
   /** Present for employee accounts; links to the Employee record. */
   employeeId?: string;
-  /** Set once the account is activated. Local-only obfuscated hash. */
-  passwordHash?: string | null;
   /** When true, login is disabled (deactivated employee). */
   loginDisabled: boolean;
 }
@@ -68,18 +69,6 @@ export interface Employee {
   invitationState: InvitationState;
   /** Employment periods; last entry is current when `to` is null. */
   activePeriods: ActivePeriod[];
-  createdAt: string;
-}
-
-/** A single-use activation / setup token. */
-export interface ActivationToken {
-  token: string;
-  cafeId: string;
-  /** "admin-setup" for the first admin, otherwise the employee account id. */
-  purpose: "admin-setup" | "employee-activation";
-  accountId?: string;
-  employeeId?: string;
-  used: boolean;
   createdAt: string;
 }
 
@@ -155,8 +144,8 @@ export interface Punch {
   serverTime: string;
   /** Account id that created the event. */
   actor: string;
-  /** Idempotency / request key for dedupe. */
-  requestKey: string;
+  /** Idempotency / request key for dedupe (server-only; not exposed to clients). */
+  requestKey?: string;
   verificationOutcome: VerificationOutcome;
   policyVersion: number;
   /** Reference to private evidence (photo) blob, if any. */
@@ -217,55 +206,18 @@ export interface Evidence {
   cafeId: string;
   employeeId: string;
   shiftId: string;
-  /** Data URL of the (metadata-stripped) captured image. */
-  dataUrl: string;
+  /** Short-lived signed URL of the (metadata-stripped) image. */
+  url: string;
   mimeType: string;
   byteSize: number;
   createdAt: string;
 }
 
-/** Short-lived single-use token binding captured evidence to a punch. */
-export interface EvidenceToken {
-  token: string;
-  cafeId: string;
-  evidenceId: string;
-  employeeId: string;
-  shiftId: string;
-  expiresAt: string;
-  used: boolean;
-}
-
-/** Short-lived single-use token granting an admin access to view evidence. */
-export interface EvidenceAccessToken {
-  token: string;
-  cafeId: string;
-  evidenceId: string;
-  expiresAt: string;
-  used: boolean;
-}
-
+/** An authenticated session (backed by Supabase Auth). */
 export interface Session {
+  /** Supabase access token (JWT). */
   token: string;
-  accountId: string;
-  cafeId: string;
-  role: Role;
-  createdAt: string;
+  /** Supabase Auth user id. */
+  userId: string;
   expiresAt: string;
-}
-
-/** The full persisted database shape for the local store / seed. */
-export interface Database {
-  cafes: Cafe[];
-  accounts: Account[];
-  employees: Employee[];
-  activationTokens: ActivationToken[];
-  scheduleVersions: ScheduleVersion[];
-  shifts: Shift[];
-  punches: Punch[];
-  adjustments: Adjustment[];
-  auditEntries: AuditEntry[];
-  evidence: Evidence[];
-  evidenceTokens: EvidenceToken[];
-  evidenceAccessTokens: EvidenceAccessToken[];
-  sessions: Session[];
 }

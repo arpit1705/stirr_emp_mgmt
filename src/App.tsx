@@ -2,8 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./app/AuthContext";
 import { Spinner } from "./components/ui";
 import LoginPage from "./pages/LoginPage";
-import SetupPage from "./pages/SetupPage";
-import ActivatePage from "./pages/ActivatePage";
 import EvidencePage from "./pages/EvidencePage";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminToday from "./pages/admin/AdminToday";
@@ -16,6 +14,20 @@ import EmployeeLayout from "./pages/employee/EmployeeLayout";
 import EmployeeToday from "./pages/employee/EmployeeToday";
 import EmployeeRoster from "./pages/employee/EmployeeRoster";
 import EmployeeHistory from "./pages/employee/EmployeeHistory";
+import { supabaseConfigured } from "./lib/supabase/client";
+
+function ConfigMissing() {
+  return (
+    <div className="mx-auto max-w-md p-6 text-sm text-slate-700">
+      <h1 className="mb-2 text-lg font-bold text-slate-900">Supabase is not configured</h1>
+      <p>
+        Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (in <code>.env.local</code> for
+        local development, or in your hosting provider's environment variables) and rebuild. See
+        SUPABASE_SETUP.md.
+      </p>
+    </div>
+  );
+}
 
 function RequireRole({ role, children }: { role: "admin" | "employee"; children: React.ReactNode }) {
   const { me, loading } = useAuth();
@@ -33,13 +45,12 @@ function Root() {
 }
 
 export default function App() {
+  if (!supabaseConfigured) return <ConfigMissing />;
   return (
     <AuthProvider>
       <Routes>
         <Route path="/" element={<Root />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/setup/:token" element={<SetupPage />} />
-        <Route path="/activate/:token" element={<ActivatePage />} />
         <Route path="/evidence/:token" element={<EvidencePage />} />
 
         <Route

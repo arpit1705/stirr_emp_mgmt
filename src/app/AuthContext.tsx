@@ -4,20 +4,23 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import type { Session as SupabaseSession } from "@supabase/supabase-js";
 import { getDataClient, type Ctx } from "@/lib/data";
 import type { MeResult } from "@/lib/data/dto";
 import type { Session } from "@/lib/data/types";
 import { AppError } from "@/lib/data/errors";
-
-const TOKEN_KEY = "cafe.session.token";
+import { supabase } from "@/lib/supabase/client";
 
 interface AuthState {
   me: MeResult | null;
   loading: boolean;
   ctx: Ctx | null;
+  /** Why the user was signed out (e.g. login disabled), for the login page. */
+  authError: string | null;
   signInWithSession: (session: Session) => Promise<void>;
   signIn: (login: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -28,76 +31,110 @@ const AuthCtx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const client = getDataClient();
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [session, setSession] = useState<SupabaseSession | null>(null);
   const [me, setMe] = useState<MeResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  // One profile load per signed-in user, shared by sign-in and session restore.
+  const inflight = useRef<{ uid: string; promise: Promise<MeResult> } | null>(null);
 
-  const ctx = useMemo<Ctx | null>(() => (token ? { token } : null), [token]);
+  // Track the Supabase Auth session (restored from storage, refreshed, signed out).
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      if (!data.session) setLoading(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      // Keep this callback synchronous: awaiting Supabase calls here deadlocks.
+      setSession(s);
+      if (!s) {
+        inflight.current = null;
+        setMe(null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   const loadMe = useCallback(
-    async (t: string | null) => {
-      if (!t) {
-        setMe(null);
-        setLoading(false);
-        return;
-      }
-      try {
-        const result = await client.getMe({ token: t });
-        setMe(result);
-      } catch (err) {
-        if (err instanceof AppError && err.kind === "unauthorized") {
-          localStorage.removeItem(TOKEN_KEY);
-          setToken(null);
+    (uid: string, token: string): Promise<MeResult> => {
+      if (inflight.current?.uid === uid) return inflight.current.promise;
+      const promise = client.getMe({ token }).then(
+        (result) => {
+          setMe(result);
+          setLoading(false);
+          return result;
+        },
+        async (err: unknown) => {
+          inflight.current = null;
+          setMe(null);
+          setLoading(false);
+          // Unlinked or disabled logins (and dead sessions) are signed out.
+          if (err instanceof AppError && err.kind === "unauthorized") {
+            setAuthError(err.message);
+            await supabase.auth.signOut();
+          }
+          throw err;
         }
-        setMe(null);
-      } finally {
-        setLoading(false);
-      }
+      );
+      inflight.current = { uid, promise };
+      return promise;
     },
     [client]
   );
 
+  const userId = session?.user.id ?? null;
+  const token = session?.access_token ?? null;
+
   useEffect(() => {
-    void loadMe(token);
-  }, [token, loadMe]);
+    if (!userId || !token) return;
+    loadMe(userId, token).catch(() => undefined);
+  }, [userId, token, loadMe]);
+
+  const ctx = useMemo<Ctx | null>(() => (token ? { token } : null), [token]);
 
   const signInWithSession = useCallback(
-    async (session: Session) => {
-      localStorage.setItem(TOKEN_KEY, session.token);
-      setLoading(true);
-      setToken(session.token);
-      await loadMe(session.token);
+    async (s: Session) => {
+      setAuthError(null);
+      await loadMe(s.userId, s.token);
     },
     [loadMe]
   );
 
   const signIn = useCallback(
     async (login: string, password: string) => {
-      const session = await client.createSession(login, password);
-      await signInWithSession(session);
+      setAuthError(null);
+      const s = await client.createSession(login, password);
+      await signInWithSession(s);
     },
     [client, signInWithSession]
   );
 
   const signOut = useCallback(async () => {
-    if (ctx) {
-      try {
-        await client.deleteSession(ctx);
-      } catch {
-        // ignore
-      }
+    try {
+      if (ctx) await client.deleteSession(ctx);
+    } catch {
+      // Sign out locally even if the network call fails.
+      await supabase.auth.signOut({ scope: "local" });
     }
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setMe(null);
   }, [client, ctx]);
 
-  const refresh = useCallback(() => loadMe(token), [loadMe, token]);
+  const refresh = useCallback(async () => {
+    if (!userId || !token) return;
+    inflight.current = null;
+    await loadMe(userId, token).catch(() => undefined);
+  }, [loadMe, userId, token]);
 
   const value: AuthState = {
     me,
     loading,
     ctx,
+    authError,
     signInWithSession,
     signIn,
     signOut,

@@ -1,15 +1,14 @@
-// Exports the active DataClient. Today this is the local IndexedDB store; a
-// Supabase-backed client would be swapped in here with no other changes.
+// Exports the active DataClient: the Supabase-backed implementation. All reads
+// and writes go to Supabase (Postgres + Auth + Storage).
 
 import type { DataClient } from "./DataClient";
-import { LocalDataClient } from "./local/localStore";
+import { SupabaseDataClient } from "./supabase/SupabaseDataClient";
 
 let client: DataClient | null = null;
 
 export function getDataClient(): DataClient {
-  if (!client) client = new LocalDataClient();
+  if (!client) client = new SupabaseDataClient();
   return client;
 }
 
-export { clearDatabase } from "./local/persistence";
 export type { DataClient, Ctx } from "./DataClient";

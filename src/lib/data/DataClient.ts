@@ -1,12 +1,10 @@
-// The single data-access interface the whole app depends on. The local
-// IndexedDB store implements it today; a Supabase client will implement the
-// same interface later with zero changes to the UI or domain logic.
+// The single data-access interface the whole app depends on. Implemented by
+// SupabaseDataClient (lib/data/supabase); the UI and domain logic never talk to
+// Supabase directly.
 
 import type { Session } from "./types";
 import type {
-  ActivationInfo,
   AddAdjustmentInput,
-  AdminSetupInput,
   AttendanceQuery,
   AttendanceRow,
   CafeSettings,
@@ -36,16 +34,13 @@ import type {
 } from "./dto";
 import type { AuditEntry, Employee } from "./types";
 
-/** A resolved, validated authentication context passed to each operation. */
+/** The caller's authentication context (Supabase access token). */
 export type Ctx = { token: string };
 
 export interface DataClient {
-  // ---- Bootstrap / auth / setup ----
-  /** Returns the admin setup token if the cafe still needs first-admin setup. */
-  getPendingAdminSetup(): Promise<string | null>;
-  getActivation(token: string): Promise<ActivationInfo>;
-  completeAdminSetup(token: string, input: AdminSetupInput): Promise<Session>;
-  activateEmployee(token: string, password: string): Promise<Session>;
+  // ---- Auth ----
+  // The single admin login is fixed in the database (supabase/seed_admin.sql);
+  // employee logins are created only by the admin (createEmployee).
   createSession(login: string, password: string): Promise<Session>;
   deleteSession(ctx: Ctx): Promise<void>;
   getMe(ctx: Ctx): Promise<MeResult>;

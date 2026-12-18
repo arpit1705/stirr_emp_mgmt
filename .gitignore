@@ -7,3 +7,5 @@ dist-ssr
 coverage
 *.log
 *.tsbuildinfo
+supabase/.temp
+supabase/.branches

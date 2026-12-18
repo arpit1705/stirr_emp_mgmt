@@ -29,25 +29,6 @@ export interface MeResult {
   };
 }
 
-export interface ActivationInfo {
-  token: string;
-  purpose: "admin-setup" | "employee-activation";
-  cafeName?: string;
-  displayName?: string;
-  login?: string;
-  used: boolean;
-}
-
-export interface AdminSetupInput {
-  cafeName: string;
-  timeZone: string;
-  recordLocation: boolean;
-  requireSelfie: boolean;
-  adminDisplayName: string;
-  adminLogin: string;
-  password: string;
-}
-
 export interface CreateEmployeeInput {
   displayName: string;
   employeeCode: string;

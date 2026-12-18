@@ -7,7 +7,8 @@ import { formatLocalTime, toLocalIso } from "@/lib/domain/time";
 import type { EvidenceDetail } from "@/lib/data/dto";
 
 // Evidence is only reachable through an expiring, single-use access link that
-// an admin generates. The photo, coordinates and capture time are shown
+// an admin generates (and only while signed in as an admin). The photo is
+// served from private storage via a short-lived signed URL. The photo, coordinates and capture time are shown
 // together here, and never exposed elsewhere (CSVs, analytics, logs).
 export default function EvidencePage() {
   const { token = "" } = useParams();
@@ -27,7 +28,7 @@ export default function EvidencePage() {
       {error && <Banner tone="error">{error}</Banner>}
       {detail && (
         <Card>
-          <img src={detail.evidence.dataUrl} alt="Punch selfie" className="w-full rounded-lg" />
+          <img src={detail.evidence.url} alt="Punch selfie" className="w-full rounded-lg" />
           <dl className="mt-3 space-y-1 text-sm text-slate-700">
             <div className="flex justify-between">
               <dt className="text-slate-500">Captured</dt>

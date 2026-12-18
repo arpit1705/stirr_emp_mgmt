@@ -3,7 +3,7 @@ import { useClient } from "@/app/AuthContext";
 import { useAsync, errorMessage, fieldErrorsOf } from "@/app/useAsync";
 import { Actions, Banner, Button, Card, Field, Spinner, TextInput } from "@/components/ui";
 import { WeekEditor } from "@/components/WeekEditor";
-import { blankWeek } from "@/lib/domain/schedule";
+import { defaultWeek } from "@/lib/domain/schedule";
 import { todayLocalDate } from "@/lib/domain/time";
 import type { Employee, WeekdayPlan } from "@/lib/data/types";
 
@@ -125,7 +125,7 @@ function EmployeeForm({
   const [login, setLogin] = useState(employee?.login ?? "");
   const [password, setPassword] = useState("");
   const [joiningDate, setJoiningDate] = useState(employee?.joiningDate ?? todayLocalDate("UTC"));
-  const [week, setWeek] = useState<WeekdayPlan[]>(blankWeek());
+  const [week, setWeek] = useState<WeekdayPlan[]>(defaultWeek());
   const [error, setError] = useState<string | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);

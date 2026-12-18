@@ -52,7 +52,7 @@ After sign-in, show the employee’s name, café, local date, scheduled hours, c
 
 ### R6   Exceptions and corrections
 
-Proposed window for entry runs from 60 minutes before start to scheduled end. Allow exit after entry through 12 hours past scheduled end. After that, require admin review. Flag early entry, late arrival, early departure and work beyond schedule independently. These flags do not change actual hours.
+Window for entry runs from 06:00 cafe-local on the work date (or 60 minutes before start, if earlier) to scheduled end, so staff called in early can punch even if the roster was not updated. Allow exit after entry through 12 hours past scheduled end. After that, require admin review. Flag early entry, late arrival, early departure and work beyond schedule independently. These flags do not change actual hours.
 
 When the device is offline, show “Couldn’t save attendance. Reconnect and try again.” Do not queue backdated punches. For a blocked permission, show browser instructions and Retry. Offer a way to contact the admin if the device has no usable camera.
 

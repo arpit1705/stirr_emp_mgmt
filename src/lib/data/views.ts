@@ -197,7 +197,7 @@ export function buildTodayShiftView(shift: Shift, shiftPunches: Punch[], cafe: C
     if (!punchIn) {
       const w =
         shift.expectedStart && shift.expectedEnd
-          ? checkPunchInWindow(nowI, shift.expectedStart, shift.expectedEnd)
+          ? checkPunchInWindow(nowI, shift.expectedStart, shift.expectedEnd, shift.workDate, cafe.timeZone)
           : { allowed: false };
       if (w.allowed) nextAction = "punch-in";
     } else if (!punchOut) {

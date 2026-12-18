@@ -1,5 +1,5 @@
 import type { WeekdayPlan, Weekday } from "@/lib/data/types";
-import { WEEKDAY_LABELS } from "@/lib/domain/schedule";
+import { DEFAULT_END_TIME, DEFAULT_START_TIME, WEEKDAY_LABELS } from "@/lib/domain/schedule";
 import { TextInput } from "./ui";
 
 export function WeekEditor({
@@ -28,7 +28,16 @@ export function WeekEditor({
                 <input
                   type="checkbox"
                   checked={d.weeklyOff}
-                  onChange={(e) => update(d.weekday, { weeklyOff: e.target.checked })}
+                  onChange={(e) =>
+                    update(d.weekday, {
+                      weeklyOff: e.target.checked,
+                      // Re-enabling a day with no times prefills the default shift.
+                      ...(!e.target.checked && {
+                        startTime: d.startTime || DEFAULT_START_TIME,
+                        endTime: d.endTime || DEFAULT_END_TIME,
+                      }),
+                    })
+                  }
                   className="h-5 w-5 sm:h-4 sm:w-4"
                 />
                 Weekly off

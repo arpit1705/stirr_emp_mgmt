@@ -30,6 +30,10 @@ It upgrades your existing tables in place and keeps their names:
 The upgrade is one transaction: if any step fails, nothing changes. You can safely run it again.
 To see the current state first, run the read-only [`supabase/inspect_schema.sql`](supabase/inspect_schema.sql).
 
+Then run every later file in [`supabase/migrations/`](supabase/migrations/), oldest first, the same way:
+
+- [`20261219000000_punch_in_opens_at_6am.sql`](supabase/migrations/20261219000000_punch_in_opens_at_6am.sql): punch-in opens at 06:00 café time (or 60 minutes before start, if earlier). Safe to run again.
+
 ## 2. Create the admin login
 
 SQL Editor → New query → paste [`supabase/seed_admin.sql`](supabase/seed_admin.sql) → replace `CHANGE-ME-BEFORE-RUNNING` with the real admin password (at least 10 characters) → **Run**.

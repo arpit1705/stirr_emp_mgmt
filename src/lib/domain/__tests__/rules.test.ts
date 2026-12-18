@@ -30,16 +30,25 @@ describe("validateWeek (R3)", () => {
 });
 
 describe("punch windows and flags (R6)", () => {
-  it("opens 60 minutes before start", () => {
-    const tooEarly = localTimeToInstant(D, "07:30", TZ);
-    expect(checkPunchInWindow(tooEarly, start, end).allowed).toBe(false);
-    const ok = localTimeToInstant(D, "08:30", TZ);
-    expect(checkPunchInWindow(ok, start, end).allowed).toBe(true);
+  it("opens at 06:00 local for shifts starting later in the day", () => {
+    const tooEarly = localTimeToInstant(D, "05:59", TZ);
+    const check = checkPunchInWindow(tooEarly, start, end, D, TZ);
+    expect(check.allowed).toBe(false);
+    expect(check.reason).toContain("06:00");
+    const ok = localTimeToInstant(D, "06:00", TZ);
+    expect(checkPunchInWindow(ok, start, end, D, TZ).allowed).toBe(true);
+  });
+
+  it("opens 60 minutes before start when that is earlier than 06:00", () => {
+    const earlyStart = localTimeToInstant(D, "05:30", TZ);
+    const earlyEnd = localTimeToInstant(D, "13:30", TZ);
+    expect(checkPunchInWindow(localTimeToInstant(D, "04:29", TZ), earlyStart, earlyEnd, D, TZ).allowed).toBe(false);
+    expect(checkPunchInWindow(localTimeToInstant(D, "04:30", TZ), earlyStart, earlyEnd, D, TZ).allowed).toBe(true);
   });
 
   it("requires review after the entry window closes", () => {
     const late = localTimeToInstant(D, "17:30", TZ);
-    const check = checkPunchInWindow(late, start, end);
+    const check = checkPunchInWindow(late, start, end, D, TZ);
     expect(check.allowed).toBe(false);
     expect(check.requiresReview).toBe(true);
   });

@@ -2,8 +2,12 @@
 // not change actual worked hours.
 
 import { DateTime } from "luxon";
+import { formatLocalTime, localTimeToInstant } from "./time";
 
-const ENTRY_LEAD_MINUTES = 60; // window opens 60 min before scheduled start
+const ENTRY_LEAD_MINUTES = 60; // window opens at least 60 min before scheduled start
+// Window also opens at this cafe-local time on the work date, so staff called in
+// early can punch even if the roster wasn't updated. Earlier of the two wins.
+const EARLIEST_ENTRY_LOCAL_TIME = "06:00";
 const EXIT_GRACE_HOURS = 12; // exit allowed up to 12h past scheduled end
 
 function diffMinutes(aIso: string, bIso: string): number {
@@ -20,19 +24,33 @@ export interface WindowCheck {
   reason?: string;
 }
 
+/**
+ * When punch-in opens: 06:00 cafe-local on the work date, or 60 minutes before
+ * the scheduled start if that is earlier.
+ */
+export function punchInOpensAt(expectedStart: string, workDate: string, timeZone: string): string {
+  const leadOpen = DateTime.fromISO(expectedStart, { zone: "utc" })
+    .minus({ minutes: ENTRY_LEAD_MINUTES })
+    .toISO()!;
+  const dayOpen = localTimeToInstant(workDate, EARLIEST_ENTRY_LOCAL_TIME, timeZone);
+  return diffMinutes(leadOpen, dayOpen) < 0 ? dayOpen : leadOpen;
+}
+
 /** Whether a punch-in is within the allowed window. */
 export function checkPunchInWindow(
   nowIso: string,
   expectedStart: string,
-  expectedEnd: string
+  expectedEnd: string,
+  workDate: string,
+  timeZone: string
 ): WindowCheck {
-  const minsBeforeStart = diffMinutes(nowIso, expectedStart); // positive => before start
+  const opensAt = punchInOpensAt(expectedStart, workDate, timeZone);
   const minsAfterEnd = diffMinutes(expectedEnd, nowIso); // positive => after end
-  if (minsBeforeStart > ENTRY_LEAD_MINUTES) {
+  if (diffMinutes(nowIso, opensAt) > 0) {
     return {
       allowed: false,
       requiresReview: false,
-      reason: "Too early to punch in. The window opens 60 minutes before your start.",
+      reason: `Too early to punch in. Punch-in opens at ${formatLocalTime(opensAt, timeZone)}.`,
     };
   }
   if (minsAfterEnd > 0) {
@@ -76,4 +94,4 @@ export function exitFlags(punchOutIso: string, expectedEnd: string): string[] {
   return flags;
 }
 
-export const PUNCH_CONSTANTS = { ENTRY_LEAD_MINUTES, EXIT_GRACE_HOURS };
+export const PUNCH_CONSTANTS = { ENTRY_LEAD_MINUTES, EARLIEST_ENTRY_LOCAL_TIME, EXIT_GRACE_HOURS };

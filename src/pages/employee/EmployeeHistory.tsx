@@ -1,0 +1,33 @@
+import { useClient } from "@/app/AuthContext";
+import { useAsync } from "@/app/useAsync";
+import { Banner, Card, Spinner, StatusBadge } from "@/components/ui";
+
+export default function EmployeeHistory() {
+  const { client, ctx } = useClient();
+  const history = useAsync(() => client.getMyHistory(ctx), []);
+
+  if (history.loading) return <Spinner />;
+  if (history.error) return <Banner tone="error">{history.error}</Banner>;
+
+  return (
+    <div className="mx-auto max-w-md space-y-3">
+      <h1 className="text-xl font-bold text-slate-900">History</h1>
+      {history.data!.length === 0 && <p className="text-sm text-slate-500">No records yet.</p>}
+      {history.data!.map((d) => (
+        <Card key={d.date}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium text-slate-900">{d.date}</p>
+              <p className="text-sm text-slate-500">
+                {d.punchIn ?? "-"} → {d.punchOut ?? "-"}
+                {d.workedMinutes ? ` · ${Math.floor(d.workedMinutes / 60)}h ${String(d.workedMinutes % 60).padStart(2, "0")}m` : ""}
+              </p>
+              {d.flags.length > 0 && <p className="text-xs text-amber-600">{d.flags.join(", ")}</p>}
+            </div>
+            <StatusBadge status={d.status} />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}

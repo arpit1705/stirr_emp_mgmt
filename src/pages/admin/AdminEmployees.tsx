@@ -1,0 +1,239 @@
+import { useState } from "react";
+import { useClient } from "@/app/AuthContext";
+import { useAsync, errorMessage, fieldErrorsOf } from "@/app/useAsync";
+import { Banner, Button, Card, Field, Spinner, TextInput } from "@/components/ui";
+import { WeekEditor } from "@/components/WeekEditor";
+import { blankWeek } from "@/lib/domain/schedule";
+import { todayLocalDate } from "@/lib/domain/time";
+import type { Employee, WeekdayPlan } from "@/lib/data/types";
+
+export default function AdminEmployees() {
+  const { client, ctx } = useClient();
+  const employees = useAsync(() => client.listEmployees(ctx), []);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  if (employees.loading) return <Spinner />;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-slate-900">Employees</h1>
+        <Button onClick={() => { setCreating(true); setEditing(null); }}>Add employee</Button>
+      </div>
+
+      {employees.error && <Banner tone="error">{employees.error}</Banner>}
+      {notice && <Banner tone="success">{notice}</Banner>}
+
+      {(creating || editing) && (
+        <EmployeeForm
+          employee={editing}
+          onClose={() => { setCreating(false); setEditing(null); }}
+          onSaved={(message) => {
+            setNotice(message ?? null);
+            setCreating(false);
+            setEditing(null);
+            employees.reload();
+          }}
+        />
+      )}
+
+      <Card>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs uppercase text-slate-500">
+                <th className="px-2 py-2">Name</th>
+                <th className="px-2 py-2">Code</th>
+                <th className="px-2 py-2">Login</th>
+                <th className="px-2 py-2">State</th>
+                <th className="px-2 py-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.data?.map((e) => (
+                <tr key={e.id} className="border-t border-slate-100">
+                  <td className="px-2 py-2 font-medium text-slate-900">{e.displayName}</td>
+                  <td className="px-2 py-2 text-slate-600">{e.employeeCode}</td>
+                  <td className="px-2 py-2 text-slate-600">{e.login}</td>
+                  <td className="px-2 py-2">
+                    <StateBadge state={e.invitationState} />
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    <button className="text-sm font-semibold text-slate-700 hover:underline" onClick={() => { setEditing(e); setCreating(false); }}>
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function StateBadge({ state }: { state: Employee["invitationState"] }) {
+  const map = {
+    pending: "bg-amber-100 text-amber-800",
+    active: "bg-green-100 text-green-800",
+    deactivated: "bg-slate-200 text-slate-600",
+  } as const;
+  const label = { pending: "Pending activation", active: "Active", deactivated: "Deactivated" }[state];
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${map[state]}`}>{label}</span>;
+}
+
+function EmployeeForm({
+  employee,
+  onClose,
+  onSaved,
+}: {
+  employee: Employee | null;
+  onClose: () => void;
+  onSaved: (message?: string) => void;
+}) {
+  const { client, ctx } = useClient();
+  const isNew = !employee;
+  const [displayName, setDisplayName] = useState(employee?.displayName ?? "");
+  const [employeeCode, setEmployeeCode] = useState(employee?.employeeCode ?? "");
+  const [login, setLogin] = useState(employee?.login ?? "");
+  const [password, setPassword] = useState("");
+  const [joiningDate, setJoiningDate] = useState(employee?.joiningDate ?? todayLocalDate("UTC"));
+  const [week, setWeek] = useState<WeekdayPlan[]>(blankWeek());
+  const [error, setError] = useState<string | null>(null);
+  const [fe, setFe] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  // Deactivate state
+  const [confirmName, setConfirmName] = useState("");
+  const [lastDay, setLastDay] = useState(todayLocalDate("UTC"));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setFe({});
+    try {
+      if (isNew) {
+        await client.createEmployee(ctx, { displayName, employeeCode, login, password, joiningDate, weekdays: week });
+        onSaved(`${displayName} created. They can sign in with user id "${login}".`);
+      } else {
+        await client.updateEmployee(ctx, employee!.id, {
+          displayName,
+          employeeCode,
+          login,
+          password: password || undefined,
+        });
+        onSaved(password ? `${displayName} updated and password reset.` : `${displayName} updated.`);
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+      setFe(fieldErrorsOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deactivate() {
+    setBusy(true);
+    setError(null);
+    setFe({});
+    try {
+      await client.deactivateEmployee(ctx, employee!.id, { confirmName, lastWorkingDate: lastDay });
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+      setFe(fieldErrorsOf(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reactivate() {
+    setBusy(true);
+    setError(null);
+    try {
+      await client.reactivateEmployee(ctx, employee!.id);
+      onSaved(`${employee!.displayName} reactivated. Their previous user id and password still apply.`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-semibold text-slate-900">{isNew ? "Add employee" : `Manage ${employee!.displayName}`}</h2>
+        <button className="text-sm text-slate-500 hover:text-slate-800" onClick={onClose}>Close</button>
+      </div>
+      <form onSubmit={save} className="space-y-3">
+        {error && <Banner tone="error">{error}</Banner>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Display name" error={fe.displayName}>
+            <TextInput value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
+          </Field>
+          <Field label="Staff code" error={fe.employeeCode}>
+            <TextInput value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} required />
+          </Field>
+          <Field label="User id (login)" error={fe.login}>
+            <TextInput value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="off" required />
+          </Field>
+          <Field label="Joining date" error={fe.joiningDate}>
+            <TextInput type="date" value={joiningDate} onChange={(e) => setJoiningDate(e.target.value)} disabled={!isNew} />
+          </Field>
+          <Field
+            label={isNew ? "Password" : "Reset password"}
+            error={fe.password}
+            hint={isNew ? "At least 6 characters. Share it with the employee." : "Leave blank to keep the current password."}
+          >
+            <TextInput
+              type="text"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="off"
+              placeholder={isNew ? "" : "Unchanged"}
+              required={isNew}
+            />
+          </Field>
+        </div>
+        {isNew && (
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">Weekly schedule</p>
+            <WeekEditor week={week} onChange={setWeek} />
+          </div>
+        )}
+        <div className="flex gap-2">
+          <Button type="submit" disabled={busy}>{isNew ? "Create employee" : "Save changes"}</Button>
+        </div>
+      </form>
+
+      {!isNew && employee && (
+        <div className="mt-6 border-t border-slate-200 pt-4">
+          {employee.invitationState === "deactivated" ? (
+            <div>
+              <p className="mb-2 text-sm text-slate-600">This employee is deactivated.</p>
+              <Button variant="secondary" onClick={reactivate} disabled={busy}>Reactivate</Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm font-semibold text-red-700">Deactivate employee</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Type the name to confirm" error={fe.confirmName}>
+                  <TextInput value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={employee.displayName} />
+                </Field>
+                <Field label="Last working date">
+                  <TextInput type="date" value={lastDay} onChange={(e) => setLastDay(e.target.value)} />
+                </Field>
+              </div>
+              <Button variant="danger" onClick={deactivate} disabled={busy}>Deactivate</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}

@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useClient } from "@/app/AuthContext";
+import { Banner, Button } from "./ui";
+import { errorMessage } from "@/app/useAsync";
+import { newIdempotencyKey } from "@/lib/trustedOps";
+import type { PunchDirection, PunchPosition, PunchReceipt } from "@/lib/data/dto";
+
+type Phase = "explain" | "camera" | "captured" | "submitting" | "error";
+
+interface Props {
+  shiftId: string;
+  direction: PunchDirection;
+  requireSelfie: boolean;
+  recordLocation: boolean;
+  onDone: (receipt: PunchReceipt) => void;
+  onCancel: () => void;
+}
+
+/** Get a fresh position, resolving to null on denial/timeout/staleness (R7). */
+function getPosition(): Promise<PunchPosition | null> {
+  return new Promise((resolve) => {
+    if (!("geolocation" in navigator)) return resolve(null);
+    const timer = setTimeout(() => resolve(null), 5000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        clearTimeout(timer);
+        const ageMs = Date.now() - pos.timestamp;
+        if (ageMs > 60_000) return resolve(null); // older than 60s
+        resolve({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          captureTime: new Date(pos.timestamp).toISOString(),
+        });
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+    );
+  });
+}
+
+export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, onDone, onCancel }: Props) {
+  const { client, ctx } = useClient();
+  const [phase, setPhase] = useState<Phase>(requireSelfie ? "explain" : "explain");
+  const [error, setError] = useState<string | null>(null);
+  const [permissionHelp, setPermissionHelp] = useState(false);
+  const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const idempotencyKey = useRef<string>(newIdempotencyKey());
+
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  }, []);
+
+  useEffect(() => () => stopCamera(), [stopCamera]);
+
+  async function startCamera() {
+    setError(null);
+    setPermissionHelp(false);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      }).catch(() => navigator.mediaDevices.getUserMedia({ video: true, audio: false }));
+      streamRef.current = stream;
+      setPhase("camera");
+      // Attach after render.
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play();
+        }
+      }, 0);
+    } catch {
+      setPermissionHelp(true);
+      setError("Camera access is blocked. Enable it in your browser settings, then retry.");
+      setPhase("error");
+    }
+  }
+
+  function capture() {
+    const video = videoRef.current;
+    if (!video) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")!.drawImage(video, 0, 0);
+    setCapturedUrl(canvas.toDataURL("image/jpeg", 0.9));
+    stopCamera();
+    setPhase("captured");
+  }
+
+  function retake() {
+    setCapturedUrl(null);
+    void startCamera();
+  }
+
+  async function begin() {
+    if (requireSelfie) {
+      await startCamera();
+    } else {
+      await submit(null);
+    }
+  }
+
+  async function submit(evidenceDataUrl: string | null) {
+    if (!navigator.onLine) {
+      setError("Couldn't save attendance. Reconnect and try again.");
+      setPhase("error");
+      return;
+    }
+    setPhase("submitting");
+    setError(null);
+    try {
+      // Location is mandatory when recording is enabled. Obtain it before
+      // capturing evidence so a denied/stale fix stops the punch early.
+      let position: PunchPosition | null = null;
+      let locationUnavailable = false;
+      if (recordLocation) {
+        position = await getPosition();
+        locationUnavailable = position === null;
+        if (locationUnavailable) {
+          setPermissionHelp(true);
+          setError("Location is required to punch. Allow location access and retry.");
+          setPhase("error");
+          return;
+        }
+      }
+
+      let evidenceToken: string | null = null;
+      if (requireSelfie && evidenceDataUrl) {
+        const cap = await client.captureEvidence(ctx, {
+          shiftId,
+          dataUrl: evidenceDataUrl,
+          mimeType: "image/jpeg",
+          byteSize: Math.floor((evidenceDataUrl.length * 3) / 4),
+        });
+        evidenceToken = cap.evidenceToken;
+      }
+
+      const receipt = await client.createPunch(ctx, {
+        shiftId,
+        direction,
+        evidenceToken,
+        position,
+        locationUnavailable,
+        idempotencyKey: idempotencyKey.current,
+      });
+      onDone(receipt);
+    } catch (err) {
+      setError(errorMessage(err));
+      setPhase("error");
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 sm:items-center">
+      <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold text-slate-900">Punch {direction === "in" ? "in" : "out"}</h2>
+          <button className="text-sm text-slate-500" onClick={() => { stopCamera(); onCancel(); }}>Cancel</button>
+        </div>
+
+        {phase === "explain" && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              We’ll record a server timestamp
+              {requireSelfie ? ", a selfie" : ""}
+              {recordLocation ? ", and your current location" : ""}
+              {" "}to verify this punch. Only your café admin can view the photo
+              {recordLocation ? " and location" : ""}, via an expiring link.
+            </p>
+            {recordLocation ? (
+              <Banner tone="info">Location access is required to punch.</Banner>
+            ) : (
+              <Banner tone="info">Location off. No coordinates will be stored.</Banner>
+            )}
+            <Button className="w-full" onClick={begin}>
+              {requireSelfie ? "Allow camera & continue" : "Confirm punch"}
+            </Button>
+          </div>
+        )}
+
+        {phase === "camera" && (
+          <div className="space-y-4">
+            <video ref={videoRef} playsInline muted className="w-full rounded-lg bg-black" />
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); setPhase("explain"); }}>Back</Button>
+              <Button className="flex-1" onClick={capture}>Capture</Button>
+            </div>
+          </div>
+        )}
+
+        {phase === "captured" && capturedUrl && (
+          <div className="space-y-4">
+            <img src={capturedUrl} alt="Selfie preview" className="w-full rounded-lg" />
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={retake}>Retake</Button>
+              <Button className="flex-1" onClick={() => submit(capturedUrl)}>Confirm & submit</Button>
+            </div>
+          </div>
+        )}
+
+        {phase === "submitting" && (
+          <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+            Saving...
+          </div>
+        )}
+
+        {phase === "error" && (
+          <div className="space-y-4">
+            <Banner tone="error">{error}</Banner>
+            {permissionHelp && (
+              <p className="text-xs text-slate-500">
+                If you cannot use the camera on this device, contact your admin to record this punch.
+              </p>
+            )}
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); onCancel(); }}>Close</Button>
+              <Button
+                className="flex-1"
+                onClick={() => (capturedUrl ? submit(capturedUrl) : requireSelfie ? startCamera() : submit(null))}
+              >
+                Retry
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

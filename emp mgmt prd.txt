@@ -1,0 +1,178 @@
+# Café Attendance and Roster PRD
+
+Build a mobile web app that lets café staff record arrival and departure on their own phones. The manager sets each person’s hours and days off, reviews exceptions and closes the month with a record of days worked, employee-marked leave and absences.
+
+### What the recording establishes
+
+This revision follows the owner’s updated scope. Timestamps refer to the WhatsApp recording of 18 December 2026. The detailed operating rules below are proposed implementation defaults.
+
+- **00:05–00:32   Administration.** An admin profile manages employees, adds or removes them, and sets individual in times, out times and weekly offs. See R1–R3.
+- **00:33–01:08   Employee attendance.** Employees use their phones to punch in and out with a photo, timestamp and location. The speakers discuss Android and web delivery. This specification follows the requested web format. See R4–R7.
+- **01:09–01:36   Roster and reporting.** Keep planned shifts alongside actual attendance and provide a month-end report. See R3 and R9.
+- **01:36–02:05   Leave.** Employees mark leave directly as a daily attendance status. Leave management, approvals, pending requests and balances are deferred to a possible future module. See R8.
+- **02:06–03:07   Café attendance.** Configure workdays and hours per person. Record location with punches without geofencing. See R7.
+
+### First release
+
+Support one café per workspace, an admin and employees, and one shift per person per work date. Use browser access without an app-store installation. The first admin receives a secure setup link and sets the café name, local time zone and verification policy before inviting staff.
+
+Keep payroll calculations, facial recognition, continuous location tracking, native apps and shift trading outside this release. A successful pilot ends when the manager can reconcile each employee’s monthly totals to dated records without a separate spreadsheet.
+## Employee setup and roster
+
+### R1   Admin workspace
+
+Start on Today with the café date, scheduled headcount, currently working staff, completed shifts, weekly offs and records requiring review. Selecting a count filters the list. Each row shows employee, planned hours, actual punches, status and available action. Provide navigation to Employees, Roster, Attendance, Reports and Settings.
+
+### R2   Employee lifecycle
+
+- **Create.** Enter display name, staff code, login identifier, joining date and weekly schedule. Reject duplicate identifiers, missing names and invalid times inline. Save the employee and issue a single-use activation link. Show pending activation until first sign-in.
+- **Edit.** Open the employee to change details or schedule. Preview affected dates and use an effective date. Preserve earlier attendance and weekly off history.
+- **Remove.** Confirm the name and last working date. Resolve open shifts before closing the account. Disable login at the end of employment and remove later scheduled shifts. Retain past reports. This implements the recording’s delete action as deactivation.
+- **Reactivate.** Restore the original employee record, start a new active period and require a new invitation. Exclude the gap from absence counts.
+
+### R3   Weekly planning
+
+Configure all seven days per employee. Choose Working or Weekly off for each. Working days require start and end times. An earlier end indicates next day and requires explicit confirmation. Reject equal times and overlapping shifts. Weekly offs have no punch requirement.
+
+Show a week grid with staff in rows and dates in columns. Offer a per-person day list on narrow screens. Let admins copy last week, edit one date, or change the repeating schedule. A date override wins over the recurring rule. Show a preview of changes before publishing.
+
+Publishing exposes the schedule to employees. Until then, their last published version stays visible. Flag missing assignments as Unscheduled. Never turn missing configuration into an absence. If an edit conflicts with another admin’s update, preserve the draft and show both versions for review.
+## Attendance on a phone
+
+### R4   Today and history
+
+After sign-in, show the employee’s name, café, local date, scheduled hours, current status and one primary action. Show the next seven days in My roster and personal daily records in History. A new employee with no published shift sees “No shift assigned. Contact your manager.” An off day shows “Weekly off” and the next working date.
+
+### R5   Punch in and out
+
+1. Open Today. On a scheduled day, select Punch in. Explain the required evidence before asking the browser for access. Request permissions only while the employee is taking the action.
+2. Show a live camera preview when a selfie is required. Allow Retake and Confirm. Collect a fresh position if location recording is enabled and available. Stop camera access after capture or cancellation.
+3. Submit once. Disable the button while saving. Return a receipt such as “Punched in at 09:03” using café time. Refreshing or signing in on a second device must show the same time and Punch out.
+4. Repeat verification on Punch out. Display both timestamps and elapsed hours. A completed shift has no further punch actions. Employees cannot enter their own timestamp or edit accepted evidence.
+
+### R6   Exceptions and corrections
+
+Proposed window for entry runs from 60 minutes before start to scheduled end. Allow exit after entry through 12 hours past scheduled end. After that, require admin review. Flag early entry, late arrival, early departure and work beyond schedule independently. These flags do not change actual hours.
+
+When the device is offline, show “Couldn’t save attendance. Reconnect and try again.” Do not queue backdated punches. For a blocked permission, show browser instructions and Retry. Offer a way to contact the admin if the device has no usable camera.
+
+An admin can select a date and employee, add a missing punch or correct a timestamp, preview the revised totals and save with a mandatory reason. Reject an exit before entry, future times and overlaps. Mark manual entries as adjusted, identify the editor, and retain the original value and evidence status.
+## Verification and privacy
+
+### R7   Café settings
+
+Capture a selfie and server timestamp at entry and exit. By default, also record the phone’s location when available. The café can turn off location recording for all staff. The app never compares coordinates to a workplace boundary or flags or blocks punches based on distance.
+
+
+
+
+
+When location recording is off, skip the permission prompt and store no coordinates. Show “Location off” beside the punch. Audit changes to this setting with the admin identity and effective time.
+
+### Position and image checks
+
+Use HTTPS and request a fresh browser position only during a punch. If permission is denied, no reading arrives within five seconds or the result is older than 60 seconds, save the punch with “Location unavailable”. Do not interrupt attendance. Never track movement between punches or collect location for leave.
+
+Use front-camera capture with a fallback to another available camera. Send a newly captured image for each event. Reject invalid or oversized files above 5 MB, remove embedded metadata and prevent evidence reuse. Display the timestamp and permitted location detail beside the image. A photo supports human review. It does not establish identity automatically or prevent GPS spoofing.
+
+### Access and retention
+
+Explain purpose, who can see the data and deletion timing before collection. Limit photo and precise location access to the café’s authorized admin through expiring links. Exclude both from CSVs, analytics and logs. Proposed retention is 30 days for raw evidence, followed by automatic deletion while retaining the outcome. Confirm local employment, privacy and recordkeeping obligations before launch, including a documented alternative for staff unable to use their device.
+## Leave and monthly reporting
+
+### R8   Leave by date
+
+From Today or My roster, an employee selects their own scheduled shift, taps **Mark leave**, checks the date and confirms. Save immediately and show **On leave** in the employee’s roster, the manager’s attendance view and the daily report. No reason, photo, location or manager action is required.
+
+By default, allow one whole scheduled day at a time, today or in the future, until the shift ends. Hide the action on weekly offs, unscheduled days and shifts with a punch. While marked On leave, suppress punch actions and automatic absence marking.
+
+Offer **Undo leave** until shift end. Restore the underlying shift and recalculate available actions. After shift end, use the standard audited attendance correction for mistakes. A roster change to a weekly off clears the marker with a visible warning and audit entry.
+
+### R9   Month close
+
+The admin chooses a month and optionally an employee. Show one summary row per employee active during the month. Selecting a row opens a dated ledger with planned hours, actual times, status, worked duration, flags, adjustments and verification outcome. Offer monthly summary and daily CSV downloads with café time zone and generation time. Include former employees for their active dates.
+
+- **Weekly off, On leave and unscheduled** are separate day types. For working days, show Upcoming before start, Awaiting entry during the shift with no punch, and Absent after end with no entry.
+- **Working** means an open punch before scheduled end. **Missing exit** means an open punch after end. A valid pair gives **Present**. Never invent a departure. Unpaired entries contribute no hours and remain visible for review.
+- **Totals** include planned working days before leave, present, absent, open records, offs, days marked On leave, late arrivals and worked time. Sum elapsed seconds across valid pairs before rounding to minutes. Late flags can overlap Present.
+
+**Example.** Of 30 active dates, four are weekly offs. Of 26 planned workdays, 22 are present, two are marked On leave, one is absent and one lacks an exit. Correcting the missing exit raises Present to 23 and clears the exception.
+## Data model and integrity
+
+### Proposed implementation
+
+Use a responsive browser client, a server API, PostgreSQL, and private object storage for photos. Keep scheduling, punches and reporting in one application so a single transaction can enforce attendance rules. Use UUID keys, UTC event instants and the café’s IANA time zone for local dates.
+
+- **Café** stores name, time zone, location recording preference and policy version.
+- **Account and employee** store café ID, unique login, role, display name, employee code, active dates and invitation state. Enforce unique employee codes within a café. Deactivation revokes sessions and preserves history.
+- **Schedule version** stores employee, effective local date range, weekday, start and end local times and weekly off flag. Prevent overlapping versions for the same weekday and employee.
+- **Shift** stores employee, work date, expected start and end instants, planned day type, schedule version and override reason. One row per employee and work date in version one. Index by café, date and employee.
+- **Punch** stores shift, direction, server time, actor, request key, verification outcome, policy version and private evidence reference. Store optional coordinates and accuracy with private evidence. Keep the original event immutable.
+- **Adjustment** stores affected record, original and replacement values, reason, actor and timestamp. Derive effective attendance from the latest valid revision. Record report exports and sensitive evidence access in the audit log.
+
+### Consistency rules
+
+Generate shifts when publishing a roster. Repeating publication with identical inputs must yield the same rows. Freeze started shifts against schedule edits. For overnight work, assign both punches to the start date even when the end falls in the next month.
+
+Lock the employee’s active attendance record while accepting a punch. Enforce one open attendance session per employee and one effective event per direction per shift. Commit the event and status together. On failure, leave the prior state intact and expire unlinked media.
+
+## API and browser behaviour
+
+### Proposed service contract
+
+All operations use the signed-in account’s café. Employees access their own records only. Admin routes check the role and café on every request. Return ISO 8601 timestamps with offsets, local dates as YYYY-MM-DD and duration as integer minutes.
+
+- **POST /sessions and DELETE /sessions/current** start and end a secure session. GET /me returns role, employee ID, café time zone and current permissions.
+- **GET and POST /employees** list and create staff. PATCH /employees/{id} updates profile or active status. PUT /employees/{id}/schedule accepts effective date, seven weekday entries and version.
+- **GET /roster** takes from and to dates. PUT /roster/{employee}/{date} saves an exception. POST /roster/publish validates the range and version, then returns affected counts or row errors.
+- **GET /me/today** returns server time, relevant shift, last punch, verification requirements and permitted next action. Include an open overnight shift before the new day’s shift.
+- **POST /evidence** accepts authenticated camera capture and returns a short-lived single-use ID bound to employee and shift. POST /punches accepts shift ID, direction, evidence ID and optional position with accuracy and capture time. Require an Idempotency-Key header. Return event ID, accepted time, verification result and new state.
+- **GET /attendance** filters by date range, employee and status. POST /attendance/{shift}/adjustments requires version, reason and changes. GET /reports/monthly takes month, optional employee and format json or csv. Use one calculation for both formats.
+
+### Recovery
+
+Return 401 for expired sessions, 403 for denied access, 409 for stale state and 422 for invalid input. Include a stable error code and field message. On timeout, reload the shift before retrying with the same key. A replay returns the original receipt. Reusing a key with changed input returns 409. Show success only after server confirmation.
+
+## Attendance status and release checks
+
+### Employee status updates
+
+Store leave_marked_at and leave_marked_by on the shift. A populated pair means On leave. Clearing both restores normal attendance. Record each change in the audit log. Preserve the original planned hours for reporting. Count a marked day once and assign zero worked minutes.
+
+PUT /me/shifts/{id}/leave marks the employee’s own shift. DELETE on the same path undoes the mark. Return the current shift on repeat calls. Lock the shift for both status changes and punches. Reject concurrent conflicting writes with 409 and refresh the screen. Return 403 for another employee’s shift.
+
+### Acceptance tests for release
+
+- **R1–R3.** Create two staff with different weekly offs. Publish, override one date and republish. Only the intended person and date change. Remove one employee and verify sign-in fails while last month’s report remains intact.
+- **R4–R6.** Submit entry at 09:03 and exit at 17:08. Expect 8 h 05 min. Duplicate taps and a lost response produce one pair. A second employee cannot access the receipt. Correct exit to 17:00 and verify 7 h 57 min and a visible audit entry.
+- **R7.** Accept punches from two different towns and with location denied. Confirm no distance warnings. With recording off, verify no permission prompt or coordinates. Denied camera access saves no punch.
+- **R8.** Mark Monday as leave and verify immediate visibility and zero hours. Undo and punch in. Marking leave now fails. A weekly off offers no leave action.
+- **R9.** Reproduce the 30-day example in both screen and CSV totals. A 22:00–06:00 shift starting on the last day contributes eight hours to the starting month in a time zone with no clock change. An unresolved entry remains visible until corrected.
+
+### Pilot and operational readiness
+
+Test current Android Chrome and iPhone Safari on physical phones and desktop Chrome for administration. At 360 px width, keep primary actions visible without horizontal scrolling. Support keyboard control, labelled fields, text status indicators and 44 px touch targets.
+
+## Rollout and decisions
+
+### Build sequence
+
+1. **Set up access and scheduling.** Provision the first admin, activate staff through expiring single-use invitations, publish two distinct schedules and confirm each phone shows the correct dates.
+2. **Enable attendance.** Choose whether to record location. Test camera access, retry, overnight shifts and manual corrections on real devices before collecting staff evidence.
+3. **Reconcile a month.** Verify daily statuses and report totals. Compare a seeded month with the worked example. Run a pilot week alongside the café’s existing attendance process and investigate every unexplained difference.
+4. **Release.** Confirm privacy settings, train the manager on missing punches, verify backup restoration and provide a manual attendance fallback during outages.
+
+### Operational safeguards and proposed targets
+
+Use HTTPS, secure HTTP-only session cookies, CSRF protection, rate-limited login and password reset, and admin multifactor authentication. Encrypt storage and backups. Keep daily backups for 30 days and test restoration before release. Prevent spreadsheet formula execution in exported text fields.
+
+Measure accepted punches divided by unique submitted attempts, permission failures by browser, incomplete shifts at close and admin corrections per 100 scheduled shifts. Record event IDs and error categories without photos, exact positions or staff names. Alert the operator if five consecutive valid submissions fail.
+
+Pilot targets are zero duplicate records, complete agreement between reports and the ledger, and a receipt within three seconds for 95% of submissions after upload on a stable connection. Test with 100 staff and 20 simultaneous submissions. Review failure rates after the first week before setting longer-term targets.
+
+### Decisions for the café owner
+
+
+
+- **Attendance policy.** Confirm punch windows, late grace period and handling of split shifts. The draft uses zero grace, one shift per day and no automatic pay deductions.
+- **Privacy.** Confirm staff notice, evidence retention, attendance record retention and who may review corrections before real staff data is collected.

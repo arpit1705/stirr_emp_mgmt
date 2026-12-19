@@ -1,5 +1,38 @@
 @import "tailwindcss";
 
+/* Caramel brand palette and shared surface shadows. */
+@theme {
+  --color-brand-50: #fdf8f3;
+  --color-brand-100: #f9ecdd;
+  --color-brand-200: #f2d5b6;
+  --color-brand-300: #e8b785;
+  --color-brand-400: #dc9352;
+  --color-brand-500: #d1772f;
+  --color-brand-600: #b95f24;
+  --color-brand-700: #9a4a20;
+  --color-brand-800: #7c3d21;
+  --color-brand-900: #65341e;
+  --color-brand-950: #371a0e;
+
+  --shadow-card: 0 1px 2px rgb(41 37 36 / 0.04), 0 4px 16px -4px rgb(41 37 36 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(41 37 36 / 0.05), 0 12px 28px -8px rgb(41 37 36 / 0.16);
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.98);
+    }
+  }
+}
+
 :root {
   color-scheme: light;
 }
@@ -19,8 +52,13 @@ html {
 body {
   margin: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: #f1f5f9;
-  color: #0f172a;
+  /* Warm paper background with a soft caramel glow at the top. */
+  background:
+    radial-gradient(1100px 520px at 100% -8%, rgb(209 119 47 / 0.1), transparent 60%),
+    radial-gradient(800px 420px at -10% -5%, rgb(120 113 108 / 0.1), transparent 60%),
+    #f6f3ef;
+  background-repeat: no-repeat;
+  color: #1c1917;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
@@ -43,6 +81,10 @@ input[type="month"] {
 }
 input::-webkit-date-and-time-value {
   text-align: left;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-brand-600);
 }
 
 /* Horizontal scrollers (tab bars, chip rows) without a visible scrollbar. */

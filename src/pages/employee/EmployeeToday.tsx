@@ -40,28 +40,28 @@ export default function EmployeeToday() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <p className="text-sm text-slate-500">{t.cafeName}</p>
-        <h1 className="text-2xl font-bold text-slate-900">{t.localDate}</h1>
-        <p className="text-sm text-slate-500">Hi, {t.displayName}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">{t.cafeName}</p>
+        <h1 className="mt-0.5 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">{t.localDate}</h1>
+        <p className="mt-0.5 text-sm text-stone-500">Hi, {t.displayName}</p>
       </div>
 
       {error && <Banner tone="error">{error}</Banner>}
       {receipt && <Banner tone="success">{receipt.receipt}. Status: {receipt.newStatus}.</Banner>}
 
-      <Card>
+      <Card className="sm:p-5">
         {s.message ? (
-          <p className="text-sm text-slate-600">{s.message}</p>
+          <p className="text-sm text-stone-600">{s.message}</p>
         ) : (
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-3">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-100 pb-4">
               <div>
-                <p className="text-xs uppercase text-slate-400">Status</p>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Status</p>
                 <StatusBadge status={s.status} />
               </div>
               {s.scheduledStart && (
                 <div className="text-right">
-                  <p className="text-xs uppercase text-slate-400">Scheduled</p>
-                  <p className="text-sm font-medium text-slate-700">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Scheduled</p>
+                  <p className="text-lg font-semibold tracking-tight text-stone-900 tabular-nums">
                     {formatLocalTime(s.scheduledStart, tz)}
                     {s.scheduledEnd ? `-${formatLocalTime(s.scheduledEnd, tz)}` : ""}
                     {s.overnight ? " +1" : ""}
@@ -71,22 +71,22 @@ export default function EmployeeToday() {
             </div>
 
             {s.lastPunch && (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-stone-600">
                 Last punch: {s.lastPunch.direction === "in" ? "In" : "Out"} at {formatLocalTime(s.lastPunch.at, tz)}
                 {s.lastPunch.verification === "location-off" && " · Location off"}
                 {s.lastPunch.verification === "location-unavailable" && " · Location unavailable"}
               </p>
             )}
             {s.openPunchIn && s.elapsedMinutes != null && (
-              <p className="text-sm text-slate-600">Elapsed: {Math.floor(s.elapsedMinutes / 60)}h {String(s.elapsedMinutes % 60).padStart(2, "0")}m</p>
+              <p className="text-sm font-semibold text-sky-700 tabular-nums">Elapsed: {Math.floor(s.elapsedMinutes / 60)}h {String(s.elapsedMinutes % 60).padStart(2, "0")}m</p>
             )}
 
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2.5 pt-1">
               {s.nextAction === "punch-in" && (
-                <Button className="w-full" onClick={() => setPunch("in")}>Punch in</Button>
+                <Button variant="brand" size="lg" className="w-full" onClick={() => setPunch("in")}>Punch in</Button>
               )}
               {s.nextAction === "punch-out" && (
-                <Button className="w-full" onClick={() => setPunch("out")}>Punch out</Button>
+                <Button size="lg" className="w-full" onClick={() => setPunch("out")}>Punch out</Button>
               )}
               {s.canMarkLeave && (
                 <Button variant="secondary" className="w-full" onClick={() => doLeave(true)} disabled={busy}>Mark leave</Button>

@@ -20,11 +20,11 @@ export function WeekEditor({
         return (
           <div
             key={d.weekday}
-            className="flex flex-col gap-2 rounded-lg border border-slate-200 p-2 sm:flex-row sm:flex-wrap sm:items-center"
+            className={`flex flex-col gap-2 rounded-xl border p-2.5 transition-colors sm:flex-row sm:flex-wrap sm:items-center ${d.weeklyOff ? "border-dashed border-stone-200 bg-stone-50/70" : "border-stone-200 bg-white"}`}
           >
             <div className="flex items-center justify-between gap-2 sm:contents">
-              <span className="text-sm font-medium text-slate-700 sm:w-24">{WEEKDAY_LABELS[d.weekday]}</span>
-              <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-600 sm:min-h-0 sm:text-xs">
+              <span className="text-sm font-semibold text-stone-800 sm:w-24">{WEEKDAY_LABELS[d.weekday]}</span>
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-stone-600 sm:min-h-0 sm:text-xs">
                 <input
                   type="checkbox"
                   checked={d.weeklyOff}
@@ -52,7 +52,7 @@ export function WeekEditor({
                   className="flex-1 sm:w-28 sm:flex-none"
                   aria-label={`${WEEKDAY_LABELS[d.weekday]} start`}
                 />
-                <span className="text-slate-400">to</span>
+                <span className="text-stone-400">to</span>
                 <TextInput
                   type="time"
                   value={d.endTime ?? ""}
@@ -60,7 +60,7 @@ export function WeekEditor({
                   className="flex-1 sm:w-28 sm:flex-none"
                   aria-label={`${WEEKDAY_LABELS[d.weekday]} end`}
                 />
-                {overnight && <span className="shrink-0 text-xs font-medium text-amber-600">+1 day</span>}
+                {overnight && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20">+1 day</span>}
               </div>
             )}
           </div>

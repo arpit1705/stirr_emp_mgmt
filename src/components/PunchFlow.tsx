@@ -214,13 +214,13 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
   return (
     <Modal label={`Punch ${direction}`}>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold text-slate-900">Punch {direction === "in" ? "in" : "out"}</h2>
-        <button className="rounded-lg px-2 text-sm text-slate-500" onClick={() => { stopCamera(); onCancel(); }}>Cancel</button>
+        <h2 className="text-lg font-bold tracking-tight text-stone-900">Punch {direction === "in" ? "in" : "out"}</h2>
+        <button className="rounded-xl px-3 text-sm font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-stone-800" onClick={() => { stopCamera(); onCancel(); }}>Cancel</button>
       </div>
 
       {phase === "explain" && (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-stone-600">
             We’ll record a server timestamp
             {requireSelfie ? ", a selfie" : ""}
             {recordLocation ? ", and your current location" : ""}
@@ -232,7 +232,7 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
           ) : (
             <Banner tone="info">Location off. No coordinates will be stored.</Banner>
           )}
-          <Button className="w-full" onClick={begin}>
+          <Button variant="brand" className="w-full" onClick={begin}>
             {requireSelfie ? "Allow camera & continue" : "Confirm punch"}
           </Button>
         </div>
@@ -250,13 +250,13 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
               onPlaying={markReadyIfFrames}
               onTimeUpdate={markReadyIfFrames}
               onClick={playVideo}
-              className="max-h-[55dvh] min-h-[200px] w-full rounded-lg bg-black object-cover"
+              className="max-h-[55dvh] min-h-[200px] w-full rounded-2xl bg-stone-950 object-cover shadow-inner ring-1 ring-stone-900/10"
             />
             {needsTap && !videoReady && (
               <button
                 type="button"
                 onClick={playVideo}
-                className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/60 text-sm font-medium text-white"
+                className="absolute inset-0 flex items-center justify-center rounded-2xl bg-stone-950/60 text-sm font-semibold text-white backdrop-blur-sm"
               >
                 Tap to start camera
               </button>
@@ -264,24 +264,24 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
           </div>
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => { stopCamera(); setPhase("explain"); }}>Back</Button>
-            <Button className="flex-1" onClick={capture} disabled={!videoReady}>Capture</Button>
+            <Button variant="brand" className="flex-1" onClick={capture} disabled={!videoReady}>Capture</Button>
           </div>
         </div>
       )}
 
       {phase === "captured" && capturedUrl && (
         <div className="space-y-4">
-          <img src={capturedUrl} alt="Selfie preview" className="max-h-[55dvh] w-full rounded-lg object-cover" />
+          <img src={capturedUrl} alt="Selfie preview" className="max-h-[55dvh] w-full rounded-2xl object-cover shadow-card ring-1 ring-stone-900/10" />
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={retake}>Retake</Button>
-            <Button className="flex-1" onClick={() => submit(capturedUrl)}>Confirm & submit</Button>
+            <Button variant="brand" className="flex-1" onClick={() => submit(capturedUrl)}>Confirm & submit</Button>
           </div>
         </div>
       )}
 
       {phase === "submitting" && (
-        <div className="flex items-center justify-center gap-2 p-6 text-sm text-slate-500">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+        <div className="flex items-center justify-center gap-2.5 p-6 text-sm font-medium text-stone-500">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
           Saving...
         </div>
       )}
@@ -290,7 +290,7 @@ export function PunchFlow({ shiftId, direction, requireSelfie, recordLocation, o
         <div className="space-y-4">
           <Banner tone="error">{error}</Banner>
           {permissionHelp && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               If you cannot use the camera on this device, contact your admin to record this punch.
             </p>
           )}

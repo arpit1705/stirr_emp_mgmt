@@ -28,15 +28,15 @@ export default function EmployeeRoster() {
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <h1 className="text-xl font-bold text-slate-900">My roster</h1>
-      <p className="text-sm text-slate-500">Next 7 days</p>
+      <h1 className="text-2xl font-bold tracking-tight text-stone-900">My roster</h1>
+      <p className="-mt-2 text-sm font-medium text-stone-500">Next 7 days</p>
       {error && <Banner tone="error">{error}</Banner>}
       {roster.data!.map((d) => (
         <Card key={d.date}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-medium text-slate-900">{WEEKDAY_LABELS[d.weekday]} {d.date.slice(5)}</p>
-              <p className="text-sm text-slate-500">
+              <p className="font-semibold text-stone-900">{WEEKDAY_LABELS[d.weekday]} {d.date.slice(5)}</p>
+              <p className="text-sm tabular-nums text-stone-500">
                 {d.scheduledStart ? `${d.scheduledStart}-${d.scheduledEnd}` : d.plannedDayType === "weeklyOff" ? "Weekly off" : "Unscheduled"}
               </p>
             </div>

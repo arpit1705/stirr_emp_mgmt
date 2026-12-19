@@ -11,18 +11,18 @@ export default function EmployeeHistory() {
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <h1 className="text-xl font-bold text-slate-900">History</h1>
-      {history.data!.length === 0 && <p className="text-sm text-slate-500">No records yet.</p>}
+      <h1 className="text-2xl font-bold tracking-tight text-stone-900">History</h1>
+      {history.data!.length === 0 && <p className="text-sm text-stone-500">No records yet.</p>}
       {history.data!.map((d) => (
         <Card key={d.date}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-medium text-slate-900">{d.date}</p>
-              <p className="text-sm text-slate-500">
+              <p className="font-semibold tabular-nums text-stone-900">{d.date}</p>
+              <p className="text-sm tabular-nums text-stone-500">
                 {d.punchIn ?? "-"} → {d.punchOut ?? "-"}
                 {d.workedMinutes ? ` · ${Math.floor(d.workedMinutes / 60)}h ${String(d.workedMinutes % 60).padStart(2, "0")}m` : ""}
               </p>
-              {d.flags.length > 0 && <p className="text-xs text-amber-600">{d.flags.join(", ")}</p>}
+              {d.flags.length > 0 && <p className="mt-0.5 text-xs font-medium text-amber-700">{d.flags.join(", ")}</p>}
             </div>
             <StatusBadge status={d.status} />
           </div>

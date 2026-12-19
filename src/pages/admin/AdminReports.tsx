@@ -44,7 +44,7 @@ export default function AdminReports() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-slate-900">Month close</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-stone-900">Month close</h1>
 
       <Card>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -70,7 +70,7 @@ export default function AdminReports() {
         <Banner tone="error">{report.error}</Banner>
       ) : report.data!.employees.length === 0 ? (
         <Card>
-          <p className="p-4 text-sm text-slate-500">No attendance for this month.</p>
+          <p className="p-6 text-center text-sm text-stone-500">No attendance for this month.</p>
         </Card>
       ) : (
         <>
@@ -88,9 +88,9 @@ export default function AdminReports() {
 
           {/* Larger screens: table. */}
           <Card className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[720px] text-sm tabular-nums">
               <thead>
-                <tr className="text-left text-xs uppercase text-slate-500">
+                <tr className="border-b border-stone-200 text-left text-[11px] font-semibold uppercase tracking-wider text-stone-400">
                   <th className="px-2 py-2">Employee</th>
                   <th className="px-2 py-2">Planned</th>
                   <th className="px-2 py-2">Present</th>
@@ -133,17 +133,17 @@ function SummaryCard({ summary, expanded, onToggle }: RowProps) {
     ["Late", summary.lateArrivals],
   ];
   return (
-    <li className="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <li className="rounded-2xl border border-stone-200/80 bg-white shadow-card">
       <div className="p-3">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 truncate font-medium text-slate-900">{summary.displayName}</p>
-          <p className="shrink-0 text-sm font-semibold text-slate-700">{hm(summary.workedMinutes)}</p>
+          <p className="min-w-0 truncate font-semibold text-stone-900">{summary.displayName}</p>
+          <p className="shrink-0 text-sm font-bold tabular-nums text-brand-700">{hm(summary.workedMinutes)}</p>
         </div>
         <dl className="mt-2 grid grid-cols-4 gap-x-2 gap-y-1.5 text-center">
           {stats.map(([label, value]) => (
-            <div key={label} className="flex flex-col-reverse rounded-md bg-slate-50 py-1">
-              <dt className="text-[11px] text-slate-500">{label}</dt>
-              <dd className="text-sm font-semibold text-slate-900">{value}</dd>
+            <div key={label} className="flex flex-col-reverse rounded-lg bg-stone-50 py-1.5 ring-1 ring-inset ring-stone-200/60">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-stone-400">{label}</dt>
+              <dd className="text-base font-bold tabular-nums text-stone-900">{value}</dd>
             </div>
           ))}
         </dl>
@@ -151,20 +151,20 @@ function SummaryCard({ summary, expanded, onToggle }: RowProps) {
       <button
         onClick={onToggle}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between border-t border-slate-100 px-3 text-sm font-medium text-slate-600"
+        className="flex w-full items-center justify-between rounded-b-2xl border-t border-stone-100 px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50/50"
       >
         {expanded ? "Hide daily ledger" : "Show daily ledger"}
         <span aria-hidden>{expanded ? "▴" : "▾"}</span>
       </button>
       {expanded && (
-        <ul className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
+        <ul className="divide-y divide-stone-100 border-t border-stone-100 text-sm">
           {summary.ledger.map((d) => (
             <li key={d.date} className="px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-800">{d.date.slice(5)}</span>
+                <span className="font-medium text-stone-800">{d.date.slice(5)}</span>
                 <StatusBadge status={LABELS[d.status]} />
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-stone-500">
                 Planned {d.plannedStart ? `${d.plannedStart}-${d.plannedEnd}` : "-"} · {d.actualIn ?? "-"} → {d.actualOut ?? "-"}
                 {d.workedMinutes ? ` · ${hm(d.workedMinutes)}` : ""}
               </p>
@@ -184,8 +184,8 @@ function SummaryCard({ summary, expanded, onToggle }: RowProps) {
 function RowWithLedger({ summary, expanded, onToggle }: RowProps) {
   return (
     <>
-      <tr className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={onToggle}>
-        <td className="px-2 py-2 font-medium text-slate-900">{summary.displayName}</td>
+      <tr className={`cursor-pointer border-t border-stone-100 transition-colors hover:bg-brand-50/40 ${expanded ? "bg-brand-50/60" : ""}`} onClick={onToggle}>
+        <td className="px-2 py-2 font-semibold text-stone-900">{summary.displayName}</td>
         <td className="px-2 py-2">{summary.plannedWorkingDays}</td>
         <td className="px-2 py-2">{summary.present}</td>
         <td className="px-2 py-2">{summary.absent}</td>
@@ -193,15 +193,15 @@ function RowWithLedger({ summary, expanded, onToggle }: RowProps) {
         <td className="px-2 py-2">{summary.weeklyOffs}</td>
         <td className="px-2 py-2">{summary.onLeave}</td>
         <td className="px-2 py-2">{summary.lateArrivals}</td>
-        <td className="px-2 py-2">{hm(summary.workedMinutes)}</td>
+        <td className="px-2 py-2 font-semibold text-brand-700">{hm(summary.workedMinutes)}</td>
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={9} className="bg-slate-50 px-2 py-3">
+          <td colSpan={9} className="bg-stone-50/80 px-2 py-3 shadow-[inset_0_2px_4px_rgb(41_37_36/0.04)]">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left uppercase text-slate-500">
+                  <tr className="text-left text-[10px] font-semibold uppercase tracking-wider text-stone-400">
                     <th className="px-2 py-1">Date</th>
                     <th className="px-2 py-1">Planned</th>
                     <th className="px-2 py-1">In</th>
@@ -214,7 +214,7 @@ function RowWithLedger({ summary, expanded, onToggle }: RowProps) {
                 </thead>
                 <tbody>
                   {summary.ledger.map((d) => (
-                    <tr key={d.date} className="border-t border-slate-200">
+                    <tr key={d.date} className="border-t border-stone-200">
                       <td className="px-2 py-1">{d.date.slice(5)}</td>
                       <td className="px-2 py-1">{d.plannedStart ? `${d.plannedStart}-${d.plannedEnd}` : "-"}</td>
                       <td className="px-2 py-1">{d.actualIn ?? "-"}</td>

@@ -23,16 +23,16 @@ export default function AdminLayout() {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh bg-slate-100">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)]">
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-10 bg-linear-to-r from-stone-950 via-stone-900 to-brand-950 pt-[env(safe-area-inset-top)] text-white shadow-lg shadow-stone-950/15">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-slate-900">{me?.cafe.name}</p>
-            <p className="truncate text-xs text-slate-500">Admin · {me?.account.displayName}</p>
+            <p className="truncate text-base font-bold tracking-tight text-white">{me?.cafe.name}</p>
+            <p className="truncate text-xs text-brand-200/80">Admin · {me?.account.displayName}</p>
           </div>
           <button
             onClick={() => void signOut()}
-            className="shrink-0 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:text-slate-900"
+            className="shrink-0 rounded-xl px-3 text-sm font-semibold text-stone-300 transition hover:bg-white/10 hover:text-white"
           >
             Sign out
           </button>
@@ -45,10 +45,10 @@ export default function AdminLayout() {
                   to={l.to}
                   end={l.end}
                   className={({ isActive }) =>
-                    `inline-block border-b-2 px-3 py-3 text-sm font-medium sm:py-2 ${
+                    `inline-block border-b-[3px] px-3 py-3 text-sm font-semibold transition-colors sm:py-2.5 ${
                       isActive
-                        ? "border-slate-900 text-slate-900"
-                        : "border-transparent text-slate-500 hover:text-slate-800"
+                        ? "active border-brand-400 text-white"
+                        : "border-transparent text-stone-400 hover:text-stone-100"
                     }`
                   }
                 >

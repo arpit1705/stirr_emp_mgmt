@@ -47,14 +47,14 @@ export default function AdminRoster() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold text-slate-900">Roster</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Roster</h1>
           <Button className="sm:hidden" onClick={publish}>Publish week</Button>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}>
             ‹<span className="hidden sm:inline">Prev</span>
           </Button>
-          <span className="flex-1 text-center text-sm text-slate-600 sm:flex-none">
+          <span className="flex-1 text-center text-sm font-semibold tabular-nums text-stone-700 sm:flex-none">
             {weekStart} – {weekEnd}
           </span>
           <Button variant="secondary" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}>
@@ -80,14 +80,14 @@ export default function AdminRoster() {
                 <button
                   key={d}
                   onClick={() => setDayIndex(i)}
-                  className={`flex min-w-[3.25rem] flex-1 flex-col items-center rounded-lg border px-2 py-1.5 text-xs font-medium ${
+                  className={`flex min-w-[3.25rem] flex-1 flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-medium transition ${
                     d === selectedDate
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 bg-white text-slate-600"
+                      ? "border-transparent bg-linear-to-b from-stone-800 to-stone-950 text-white shadow-md shadow-stone-900/25"
+                      : "border-stone-200 bg-white text-stone-600 shadow-sm shadow-stone-900/5"
                   }`}
                 >
                   <span>{dayLabel(d)}</span>
-                  <span className="text-base font-semibold">{d.slice(8)}</span>
+                  <span className="text-base font-bold tabular-nums">{d.slice(8)}</span>
                 </button>
               ))}
             </div>
@@ -100,11 +100,11 @@ export default function AdminRoster() {
                     <button
                       disabled={cell.started}
                       onClick={() => setOverride({ employeeId: row.employeeId, date: cell.date, name: row.displayName })}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm active:bg-slate-50 disabled:opacity-60"
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white p-3.5 text-left shadow-card transition hover:border-brand-200 active:bg-brand-50/50 disabled:opacity-60"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-slate-900">{row.displayName}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="truncate font-medium text-stone-900">{row.displayName}</p>
+                        <p className="text-xs text-stone-500">
                           {row.employeeCode}
                           {cell.started ? " · started (frozen)" : ""}
                         </p>
@@ -116,16 +116,16 @@ export default function AdminRoster() {
                   </li>
                 );
               })}
-              {roster.data!.rows.length === 0 && <p className="text-sm text-slate-500">No employees yet.</p>}
+              {roster.data!.rows.length === 0 && <p className="text-sm text-stone-500">No employees yet.</p>}
             </ul>
           </div>
 
           {/* Larger screens: week grid with a pinned employee column. */}
           <Card className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[720px] text-sm tabular-nums">
               <thead>
-                <tr className="text-left text-xs uppercase text-slate-500">
-                  <th className="sticky left-0 z-[1] bg-white px-2 py-2">Employee</th>
+                <tr className="border-b border-stone-200 text-left text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                  <th className="sticky left-0 z-[1] bg-white px-2 py-2.5">Employee</th>
                   {roster.data!.dates.map((d) => (
                     <th key={d} className="px-2 py-2">
                       {dayLabel(d)} {d.slice(5)}
@@ -135,17 +135,17 @@ export default function AdminRoster() {
               </thead>
               <tbody>
                 {roster.data!.rows.map((row) => (
-                  <tr key={row.employeeId} className="border-t border-slate-100">
+                  <tr key={row.employeeId} className="border-t border-stone-100 transition-colors hover:bg-brand-50/40">
                     <td className="sticky left-0 z-[1] bg-white px-2 py-2">
-                      <div className="font-medium text-slate-900">{row.displayName}</div>
-                      <div className="text-xs text-slate-500">{row.employeeCode}</div>
+                      <div className="font-medium text-stone-900">{row.displayName}</div>
+                      <div className="text-xs text-stone-500">{row.employeeCode}</div>
                     </td>
                     {row.cells.map((cell) => (
                       <td key={cell.date} className="px-1 py-1">
                         <button
                           disabled={cell.started}
                           onClick={() => setOverride({ employeeId: row.employeeId, date: cell.date, name: row.displayName })}
-                          className="w-full rounded-md border border-slate-200 p-1 text-left text-xs hover:border-slate-400 disabled:opacity-50"
+                          className={`w-full rounded-lg border p-1.5 text-left text-xs transition hover:-translate-y-px hover:shadow-md disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none ${cellTone(cell)}`}
                           title={cell.started ? "Shift started (frozen)" : "Click to override"}
                         >
                           <CellContent cell={cell} />
@@ -173,17 +173,25 @@ export default function AdminRoster() {
   );
 }
 
+function cellTone(cell: RosterCell): string {
+  if (cell.plannedDayType === "weeklyOff") return "border-stone-200 bg-stone-50";
+  if (cell.plannedDayType === "unscheduled") return "border-dashed border-stone-200 bg-white";
+  return cell.published
+    ? "border-emerald-200 bg-emerald-50/60 hover:border-emerald-300"
+    : "border-amber-200 bg-amber-50/60 hover:border-amber-300";
+}
+
 function CellContent({ cell }: { cell: RosterCell }) {
   if (cell.plannedDayType === "weeklyOff")
-    return <span className="text-slate-400">Off</span>;
+    return <span className="text-stone-400">Off</span>;
   if (cell.plannedDayType === "unscheduled")
-    return <span className="text-slate-300">—</span>;
+    return <span className="text-stone-300">—</span>;
   return (
-    <span className="text-slate-700">
+    <span className="font-semibold tabular-nums text-stone-800">
       {cell.startTime}-{cell.endTime}
       {cell.overnight && <span className="text-amber-600"> +1</span>}
       <br />
-      <span className={cell.published ? "text-green-600" : "text-amber-600"}>
+      <span className={`text-[11px] font-medium ${cell.published ? "text-emerald-700" : "text-amber-700"}`}>
         {cell.published ? "published" : "draft"}
         {cell.isOverride ? " · override" : ""}
       </span>
@@ -232,8 +240,8 @@ function OverrideModal({
 
   return (
     <Modal label={`Override ${date}`}>
-      <h2 className="mb-1 font-semibold text-slate-900">Override {date.slice(5)}</h2>
-      <p className="mb-4 text-sm text-slate-500">{name}. This override wins over the recurring rule. Publish to expose it.</p>
+      <h2 className="mb-1 font-semibold text-stone-900">Override {date.slice(5)}</h2>
+      <p className="mb-4 text-sm text-stone-500">{name}. This override wins over the recurring rule. Publish to expose it.</p>
       {error && <div className="mb-3"><Banner tone="error">{error}</Banner></div>}
       <div className="space-y-3">
         <Field label="Day type">

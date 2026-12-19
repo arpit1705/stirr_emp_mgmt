@@ -31,12 +31,14 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Café Attendance</h1>
-        <p className="text-sm text-slate-500">Sign in to record attendance or manage your café.</p>
+      <div className="mb-7 text-center">
+        <h1 className="bg-linear-to-br from-stone-900 via-brand-900 to-brand-600 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent">
+          Café Attendance
+        </h1>
+        <p className="mt-1.5 text-sm text-stone-500">Sign in to record attendance or manage your café.</p>
       </div>
 
-      <Card>
+      <Card className="shadow-lift! sm:p-6">
         <form onSubmit={submit} className="space-y-4">
           {(error ?? authError) && <Banner tone="error">{error ?? authError}</Banner>}
           <Field label="Login identifier">

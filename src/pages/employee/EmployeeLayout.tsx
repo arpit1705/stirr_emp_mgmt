@@ -24,14 +24,14 @@ const tabs = [
 export default function EmployeeLayout() {
   const { me, signOut } = useAuth();
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-100">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2">
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-10 bg-linear-to-r from-stone-950 via-stone-900 to-brand-950 pt-[env(safe-area-inset-top)] text-white shadow-lg shadow-stone-950/15">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-slate-900">{me?.employee?.displayName}</p>
-            <p className="truncate text-xs text-slate-500">{me?.cafe.name}</p>
+            <p className="truncate text-base font-bold tracking-tight text-white">{me?.employee?.displayName}</p>
+            <p className="truncate text-xs text-brand-200/80">{me?.cafe.name}</p>
           </div>
-          <button onClick={() => void signOut()} className="shrink-0 rounded-lg px-2 text-sm font-semibold text-slate-600">
+          <button onClick={() => void signOut()} className="shrink-0 rounded-xl px-3 text-sm font-semibold text-stone-300 transition hover:bg-white/10 hover:text-white">
             Sign out
           </button>
         </div>
@@ -41,19 +41,19 @@ export default function EmployeeLayout() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-stone-200/70 bg-white/85 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-8px_rgb(41_37_36/0.12)] backdrop-blur-lg">
         <ul className="mx-auto flex max-w-md">
           {tabs.map((t) => (
             <li key={t.to} className="flex-1">
               <NavLink
                 to={t.to}
                 className={({ isActive }) =>
-                  `flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${
-                    isActive ? "text-slate-900" : "text-slate-400"
+                  `group flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
+                    isActive ? "active text-brand-700" : "text-stone-400 hover:text-stone-600"
                   }`
                 }
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-6 w-6" aria-hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-8 w-14 rounded-full px-4 py-1 transition-colors group-[.active]:bg-brand-100" aria-hidden>
                   {t.icon}
                 </svg>
                 {t.label}

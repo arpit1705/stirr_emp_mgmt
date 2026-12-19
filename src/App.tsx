@@ -18,8 +18,8 @@ import { supabaseConfigured } from "./lib/supabase/client";
 
 function ConfigMissing() {
   return (
-    <div className="mx-auto max-w-md p-4 text-sm text-slate-700 sm:p-6">
-      <h1 className="mb-2 text-lg font-bold text-slate-900">Supabase is not configured</h1>
+    <div className="mx-auto max-w-md p-4 text-sm text-stone-700 sm:p-6">
+      <h1 className="mb-2 text-lg font-bold text-stone-900">Supabase is not configured</h1>
       <p>
         Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (in <code>.env.local</code> for
         local development, or in your hosting provider's environment variables) and rebuild. See
